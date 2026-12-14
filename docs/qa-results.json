@@ -1,9 +1,9 @@
 {
   "date": "2026-12-14",
-  "version": "1.2.0",
-  "source_tree_sha256": "305d8f3101f99279759da4aeaa4180041be01cfce9e1ee6a2391254ec75cc1ba",
-  "output_bin_sha256": "4752c1d54f892b89d11050d174dab2b8c645e2bbb29968e8b561eea9b89b79ec",
-  "playable_chd_sha256": "5f9216e609f8ee0fd00619d23196f87dc96571cbfa2efcecef4cdf77126f9f46",
+  "version": "1.3.0",
+  "source_tree_sha256": "566fde350e61bc705317e48dd2eb5b8c220a49391d28b419aa9bf4e90f0660a4",
+  "output_bin_sha256": "462af64cd8e73b0a2ba6c65ee0c3ea58f9d9fee67b27fabbcdb51fabfb739e73",
+  "playable_chd_sha256": "cc997b889fbd05dc3de95036aeb131772101d1bc76cb00750a91c5aa09cb8be2",
   "core_revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
   "host": "macOS arm64, Apple M5",
   "bios_md5": "38179df8f4ac870017db21ebcbf53114",
@@ -11,8 +11,11 @@
     {
       "name": "full_boot_intro",
       "exit_code": 0,
-      "captions_pixel_matched": 83,
-      "caption_sprite_y": 172,
+      "captions_pixel_matched": 85,
+      "output_frames_matched": 17875,
+      "interrupted_cues": 0,
+      "peak_sprite_units_on_caption_lines": 14,
+      "caption_sprite_y": 23,
       "viewport_heights": [136, 160, 224],
       "visible_vram_collisions": 0
     },

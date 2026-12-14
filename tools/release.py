@@ -4,7 +4,7 @@ from pathlib import Path
 from apply import digest
 from test_disc import run as verify_disc,ORIGINAL_SHA256
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='1.2.0'
+VERSION='1.3.0'
 
 def run(original,patched,original_cue,outdir):
  if outdir.exists():raise FileExistsError(outdir)

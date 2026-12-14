@@ -20,7 +20,7 @@ frame_or_restore:
 sprite_upload:
  lda $df10
  bne caption_upload
- tia $3e00,$0002,$0200
+ jsr actors
  jmp exit
 caption_upload:
  lda $08
@@ -51,6 +51,13 @@ caption_upload:
  jsr sat
  bra upload_done
 upload_conflict:
+ ; The IRQ will choose a new window after the actor callback. The previous
+ ; SATB is still being displayed, so keep its pattern data alive.
+ lda $97
+ beq immediate
+ jsr actors
+ bra upload_done
+immediate:
  jsr restore
 upload_done:
  lda $f7
@@ -104,9 +111,16 @@ frame_active:
  bne disable
  lda #$79
  tam #$20
+ jsr flush_pending
+ jsr viewport
+ lda $df10
+ beq no_ink
+ jsr palette
+no_ink:
  jsr update
  bra unmap
 disable:
+ stz $df20
  jsr restore
  inc $df18
 unmap:
@@ -153,20 +167,20 @@ started:
 present:
  jsr choose_window
  bcs window_available
- jsr restore
+ jsr retire
  rts
 window_available:
  sta $df1b
  cmp $df16
  beq same_window
- jsr restore
+ jsr retire
 same_window:
  lda $df10
  bne draw_sat
  jsr install
  bra draw_sat
 advance:
- jsr restore
+ jsr retire
  clc
  lda $df13
  adc #64
@@ -177,23 +191,12 @@ advance:
  cmp #$20
  bcc update
 absent:
- jsr restore
+ jsr retire
  rts
 draw_sat:
  jsr sat
  rts
 install:
- ; Save every pattern word before borrowing the profiled empty window.
- stz $df15
- lda $df1b
- sta $df16
- st0 #1
- lda $df15
- sta !$0002
- lda $df16
- sta !$0003
- st0 #2
- tai $0002,$c400,$0800
  ; Transparent background. Plane 1 is ink, plane 0 is ink plus outline.
  ldx #0
 clear:
@@ -214,6 +217,12 @@ clear:
  inx
  cpx #128
  bne clear
+ ldy #6
+ lda ($0a),y
+ sta $df1e
+ iny
+ lda ($0a),y
+ sta $df1f
  stz $df17
 char_loop:
  lda #$79
@@ -264,12 +273,59 @@ rows:
  cmp #28
  bne char_loop
  jsr outline
+ ; The previous caption has now passed the display beam.
+ jsr flush_pending
+ ; Save every pattern word before borrowing the profiled empty window.
+ stz $df15
+ lda $df1b
+ sta $df16
+ st0 #1
+ lda $df15
+ sta !$0002
+ lda $df16
+ sta !$0003
+ st0 #2
+ tai $0002,$c400,$0800
  lda #$79
  tam #$20
  lda $df15
  ldx $df16
  jsr $e0ae
  tia $8400,$0002,$0700
+ inc $df10
+ rts
+; VBlank latches the previous SATB. Retire its entries now, restore VRAM
+; after drawing the next line or at the next blank if there is a gap.
+retire:
+ lda $df10
+ beq restored
+ stz $df10
+ inc $df22
+ bra original_sat
+restore:
+ jsr flush_pending
+ lda $df10
+ beq restored
+ stz $df10
+ jsr release_window
+original_sat:
+ lda #0
+ ldx #$7f
+ jsr $e0ae
+ jsr actors
+restored:
+ rts
+flush_pending:
+ lda $df22
+ beq restored
+ stz $df22
+release_window:
+ lda $df15
+ ldx $df16
+ jsr $e0ae
+ tia $c400,$0002,$0800
+ rts
+palette:
  ; Palette 15 is unused throughout the original opening.
  lda #$f1
  sta $0402
@@ -285,24 +341,9 @@ rows:
  sta $0404
  lda #1
  sta $0405
- inc $df10
- rts
-restore:
- lda $df10
- beq restored
- lda $df15
- ldx $df16
- jsr $e0ae
- tia $c400,$0002,$0800
- stz $df10
- ; Restore original SATB. The game retains its unchanged copy in main RAM.
- lda #0
- ldx #$7f
- jsr $e0ae
- tia $3e00,$0002,$0200
-restored:
  rts
 sat:
+ jsr palette
  lda #0
  ldx #$7f
  jsr $e0ae
@@ -320,13 +361,13 @@ pattern_shift:
  bne pattern_shift
  ldx #0
 sat_loop:
- ; VSR centers each viewport. SAT Y = 64 + (height / 2) + 49.
- ; All three modes start the caption at scanline 172 in the core.
- lda $2246
- asl a
- asl a
- clc
- adc #113
+ cpx $df1e
+ bcs blank
+ lda $df21
+ bra put_y
+blank:
+ cla
+put_y:
  sta !$0002
  stz !$0003
  txa
@@ -336,7 +377,7 @@ sat_loop:
  asl a
  asl a
  clc
- adc #48
+ adc $df1f
  sta !$0002
  stz !$0003
  lda $0e
@@ -357,10 +398,98 @@ no_carry:
  inx
  cpx #7
  bne sat_loop
+ lda $df20
+ bne short_actors
  tia $3e00,$0002,$01c8
+ bra commit_sat
+short_actors:
+ jsr shifted
+ tia $d600,$0002,$01c8
+commit_sat:
  st0 #19
  st1 #0
  st2 #$7f
+ rts
+
+; Open only the unused top border of centered 136/160-line scenes.
+; Keep VBlank at its original scanline and compensate both layers.
+viewport:
+ stz $df20
+ lda #76
+ sta $df21
+ ; Keep the final cropped scene intact after the 160-line interviews.
+ lda $df12
+ cmp #88
+ bcs regular_view
+ lda $2246
+ cmp #17
+ beq short_view
+ cmp #20
+ bne regular_view
+ lda #68
+ sta $df21
+ lda #24
+ sta $df20
+ st0 #13
+ st1 #183
+ st2 #0
+ st0 #8
+ st1 #0
+ st2 #0
+ st0 #12
+ st1 #2
+ st2 #31
+ rts
+short_view:
+ lda #44
+ sta $df20
+ st0 #13
+ st1 #179
+ st2 #0
+ st0 #8
+ st1 #212
+ st2 #1
+ st0 #12
+ st1 #2
+ st2 #23
+regular_view:
+ rts
+
+actors:
+ lda $df20
+ bne adjust_actors
+ tia $3e00,$0002,$0200
+ rts
+adjust_actors:
+ jsr shifted
+ tia $d600,$0002,$0200
+ rts
+shifted:
+ tii $3e00,$d600,$0200
+ lda $df20
+ beq shifted_done
+ ldx #0
+adjust_y:
+ clc
+ lda $d600,x
+ adc $df20
+ sta $d600,x
+ bcc second
+ inc $d601,x
+second:
+ clc
+ lda $d700,x
+ adc $df20
+ sta $d700,x
+ bcc next_y
+ inc $d701,x
+next_y:
+ txa
+ clc
+ adc #8
+ tax
+ bne adjust_y
+shifted_done:
  rts
 
 choose_window:
@@ -419,6 +548,24 @@ actor_ptr:
  lda $09
  cmp #$40
  bne scan_actor
+ ; Prefer the pre-profiled window if it is in the BG-free range.
+ ; An animation alternating two sprite pages must not force SATB churn.
+ lda $df1c
+ bne search
+ lda $df1d
+ cmp #23
+ bcs profiled
+search:
+ ; Fight cloud switches from the lower to the upper set of patterns.
+ lda $df1d
+ cmp #28
+ bne highest
+ lda $df1a
+ and #4
+ bne highest
+ ldx #2
+ bra available
+highest:
  ldx #7
 find_window:
  lda bits,x
@@ -428,6 +575,7 @@ find_window:
  bpl find_window
  lda $df1c
  bne occupied
+profiled:
  lda $df1d
  asl a
  asl a

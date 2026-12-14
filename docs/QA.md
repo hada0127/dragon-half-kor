@@ -1,14 +1,14 @@
-# v1.2.0 검증 기록
+# v1.3.0 검증 기록
 
 2026-12-14, macOS arm64 / Apple M5에서 실행했다.
 모든 아래 최종 명령의 종료 코드는 **0**이다. 구조화한 결과는 [qa-results.json](qa-results.json)에 있다.
 
 ## 검증 대상 revision
 
-- 버전: v1.2.0
-- 소스 트리 SHA-256: `305d8f3101f99279759da4aeaa4180041be01cfce9e1ee6a2391254ec75cc1ba`
-- 출력 BIN SHA-256: `4752c1d54f892b89d11050d174dab2b8c645e2bbb29968e8b561eea9b89b79ec`
-- 실행 CHD SHA-256: `5f9216e609f8ee0fd00619d23196f87dc96571cbfa2efcecef4cdf77126f9f46`
+- 버전: v1.3.0
+- 소스 트리 SHA-256: `566fde350e61bc705317e48dd2eb5b8c220a49391d28b419aa9bf4e90f0660a4`
+- 출력 BIN SHA-256: `462af64cd8e73b0a2ba6c65ee0c3ea58f9d9fee67b27fabbcdb51fabfb739e73`
+- 실행 CHD SHA-256: `cc997b889fbd05dc3de95036aeb131772101d1bc76cb00750a91c5aa09cb8be2`
 - core: 공식 libretro/beetle-pce-fast-libretro `2e08e70fdb558ad865b738d48ffab5b03c4716e7`, `make SYSTEM_ZLIB=1 -j6`
 - BIOS: 헤더 없는 일본 System Card 3.0, MD5 `38179df8f4ac870017db21ebcbf53114`
 - Python venv의 NumPy/Pillow와 ctypes headless frontend를 사용했다. 창/브라우저/실기기 QA는 아니다.
@@ -21,22 +21,28 @@
 ## 실행 명령과 실제 출력
 
 `CORE=.work/pce-core/mednafen_pce_fast_libretro.dylib`,
-`DISC=.work/ko120.cue`, `BIN=.work/ko120.bin`, `SYS=.work/system`으로 아래 인자를 사용했다.
+`DISC=.work/ko130g.cue`, `BIN=.work/ko130g.bin`, `SYS=.work/system`으로 아래 인자를 사용했다.
 
 ```sh
-.work/venv/bin/python tools/test_intro.py "$CORE" "$DISC" "$SYS" "$BIN" --shots .work/v120-shots
+.work/venv/bin/python tools/test_intro.py "$CORE" "$DISC" "$SYS" "$BIN" --shots .work/v130-shots
 ```
 
 ```text
-PASS: 83 outlined captions at fixed Y=172 across 136/160/224-line modes
-PASS: full boot; 83 captions matched pixels; zero VRAM/palette collisions; resident fonts preserved; Korean title prompt loaded
+PASS: 85 outlined captions at fixed Y=23 across 136/160/224-line modes
+PASS: 17875 output frames matched ink and outline; peak 14/16 sprite units
+PASS: full boot; 85 captions matched pixels; zero VRAM/palette collisions; resident fonts preserved; Korean title prompt loaded
 ```
 
-새 부팅부터 30,000 frames를 재생했다. 자막 83개 모두 CPU가 만든 sprite pixels와 기준 글꼴을 비교했다.
+스프라이트 제한을 켰다. 이전 SATB가 화면에 나오는 한 프레임 차이를 반영해 실제 RGB565의 흰 글자와 검은 테두리를 전수 대조했다. 85개 각각 중간에 끊기지 않았고 자막 줄의 16px 스프라이트 수는 배우 포함 최대 14개였다. 자막이 없는 줄의 원본 자체 초과 여부는 검사 대상에서 제외했다.
+
+일본판과 한글판을 각각 새로 부팅해 182·214·350초 표본의 2배 캡처에서 상단 80행을 제외한 RGB 데이터를 비교했다. 세 장면 모두 차이가 0이었다. 전체 장면의 원본 픽셀 일치를 뜻하지 않는다.
+장면이 바뀌는 동안 같은 자막이 사라졌다가 재등장하지 않도록 표시 시간을 조정했다. 비나 공주 인터뷰 마무리와 피아의 응답은 각각 둘로 나눴다.
+
+새 부팅부터 30,000 frames를 재생했다. 자막 85개 모두 CPU가 만든 sprite pixels와 기준 글꼴을 비교했다.
 실제 표시 영역의 BG/배우/palette 충돌은 6-frame 간격, 상주 글꼴은 60-frame 간격으로 확인했고 타이틀 시작 안내의 패턴·색도 검사했다.
 
 ```sh
-.work/venv/bin/python tools/test_gameplay.py "$CORE" "$DISC" "$SYS" "$BIN" --field-state .work/v120-field.state --shots .work/v120-shots
+.work/venv/bin/python tools/test_gameplay.py "$CORE" "$DISC" "$SYS" "$BIN" --field-state .work/v130-field.state --shots .work/v130-shots
 ```
 
 ```text
@@ -49,7 +55,7 @@ PASS: field encounter, battle inputs and messages; resident Korean fonts preserv
 8px HUD font도 실제 VRAM에서 비교했다.
 
 ```sh
-.work/venv/bin/python tools/test_endings.py "$CORE" "$DISC" "$SYS" "$BIN" .work/v120-field.state --shots .work/v120-shots
+.work/venv/bin/python tools/test_endings.py "$CORE" "$DISC" "$SYS" "$BIN" .work/v130-field.state --shots .work/v130-shots
 ```
 
 ```text
@@ -64,7 +70,7 @@ PASS: ending stages 10/11/12/13, credits and final scene; resident Korean fonts 
 최종 CHD를 직접 실행하여 다음 검증도 수행했다.
 
 ```sh
-.work/venv/bin/python tools/test_render.py "$CORE" '.work/Dragon Half (Korean v1.2.0).chd' "$SYS/syscard3.pce" .work/jp.bin "$BIN"
+.work/venv/bin/python tools/test_render.py "$CORE" '.work/Dragon Half (Korean v1.3.0).chd' "$SYS/syscard3.pce" .work/jp.bin "$BIN"
 ```
 
 ```text
@@ -80,7 +86,7 @@ CD에서 글꼴 6 banks를 읽은 뒤, CPU PC/RAM 치트로 모든 542음절을 
 ## 디스크·배포 패치 검증
 
 ```sh
-.work/venv/bin/python tools/release.py .work/jp.bin "$BIN" .work/jp.cue releases/v1.2.0
+.work/venv/bin/python tools/release.py .work/jp.bin "$BIN" .work/jp.cue releases/v1.3.0
 ```
 
 ```text
@@ -92,14 +98,14 @@ PASS: xdelta round trip matched tested disc
 xdelta를 다시 decode한 BIN은 위의 최종 BIN SHA-256과 일치했다.
 
 ```sh
-python3 releases/v1.2.0/apply.py 'Dragon Half (Japan).chd' .work/v120-applied
-chdman createcd -i "$DISC" -o '.work/Dragon Half (Korean v1.2.0).chd' -np 6
-chdman extractcd -i '.work/Dragon Half (Korean v1.2.0).chd' -o .work/v120-roundtrip.cue -ob .work/v120-roundtrip.bin
+python3 releases/v1.3.0/apply.py 'Dragon Half (Japan).chd' .work/v130-applied
+chdman createcd -i "$DISC" -o '.work/Dragon Half (Korean v1.3.0).chd' -np 6
+chdman extractcd -i '.work/Dragon Half (Korean v1.3.0).chd' -o .work/v130-roundtrip.cue -ob .work/v130-roundtrip.bin
 ```
 
 ```text
 PASS: patch applied and output SHA-256 verified
-PASS: CHD extract BIN SHA-256 matches final release 4752c1d54f892b89d11050d174dab2b8c645e2bbb29968e8b561eea9b89b79ec
+PASS: CHD extract BIN SHA-256 matches final release 462af64cd8e73b0a2ba6c65ee0c3ea58f9d9fee67b27fabbcdb51fabfb739e73
 ```
 
 실제 원본 CHD를 패치 적용 도구에 입력해 원본 추출·해시 검사·패치·출력 검증을 모두 통과했다.
@@ -107,14 +113,14 @@ PASS: CHD extract BIN SHA-256 matches final release 4752c1d54f892b89d11050d174da
 
 ## 화면 증거
 
-[타이틀](screenshots/title.png) · [인트로 자막](screenshots/opening-caption.png) · [136줄](screenshots/opening-interview.png) · [160줄](screenshots/opening-field.png) · [타이틀 비교](title-comparison.html) · [최장 자막](screenshots/opening-long.png) · [방송 안내문](screenshots/broadcast-card.png) ·
+[타이틀](screenshots/title.png) · [인트로 자막](screenshots/opening-caption.png) · [136줄](screenshots/opening-interview.png) · [160줄](screenshots/opening-field.png) · [타이틀 비교](title-comparison.html) · [배우 보존](screenshots/opening-actor.png) · [먼지구름](screenshots/opening-cloud.png) · [최장 자막](screenshots/opening-long.png) · [방송 안내문](screenshots/broadcast-card.png) ·
 [필드 메뉴](screenshots/field-menu.png) · [설정](screenshots/options.png) · [전투](screenshots/battle.png) ·
 [밍크 엔딩](screenshots/mink-ending.png) · [마나 엔딩 효과 글자](screenshots/mana-ending.png) · [마지막 장면](screenshots/final-scene.png)
 
 ## 범위와 한계
 
 플레이어용 대사/아이템/퀘스트/메뉴/크레딧과 발견한 타이틀·필드·전투·엔딩 그림 글자, 음성 인트로 자막을 반영했다.
-일반 문자열 850곳·8px 문자열 16곳·자막 83개라는 수치는 교체 수이며 그 자체가 화면 검증이나 완료율의 근거는 아니다.
+일반 문자열 850곳·8px 문자열 16곳·자막 85개라는 수치는 교체 수이며 그 자체가 화면 검증이나 완료율의 근거는 아니다.
 문자열의 원래 byte/control 경계를 유지하므로 일부 표현은 짧게 옮겼다.
 
 실제 PC엔진 하드웨어, 다른 에뮬레이터의 인트로 타이밍, 모든 랜덤 의뢰·아이템 조합의 완주는 미검증이다.

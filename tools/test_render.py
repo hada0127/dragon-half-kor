@@ -31,7 +31,7 @@ def run(core,disc,bios,original,patched):
    actual=bytearray(e.mem(0xd0000)[0x24000:])
    clean=bytearray(expected)
    # Caption VRAM backup, particle/timer state, and caption sprite buffer are mutable.
-   for lo,hi in [(0x4400,0x4c00),(0x5f00,0x6000),(0xa400,0xac00)]:
+   for lo,hi in [(0x4400,0x4c00),(0x5600,0x5800),(0x5f00,0x6000),(0xa400,0xac00)]:
     actual[lo:hi]=clean[lo:hi]
    assert actual==clean,'font preload differs'
    print('full boot: six font banks loaded from CD',flush=True)

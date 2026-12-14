@@ -25,4 +25,6 @@ Keep art/title.png at 256×80 and check all three logo copies in resource 16.
 The 224×12 caption area uses 28 pointers to 8×12 strips per cue, at most 682 unique strips in bank $78.
 Preserve the 16px sprite height and check the longest line in test_intro.py.
 Use sprite colors 0/1/3 for transparency, 1px outline and ink. Reserve $7F:$CB00–$CB1D for outline scratch.
-Keep the caption at capture Y=172 across the centered 136/160/224-line modes.
+Reserve $7C:$D600–$D7FF for the shifted SATB. Keep capture Y=23 across 136/160/224-line scenes.
+Caption header bytes 6–7 hold the active 32px cell count and SAT X. Test the actual RGB565 output
+with sprite limits enabled, including the previous SATB on cue changes and the 16-unit scanline budget.

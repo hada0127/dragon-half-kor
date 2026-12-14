@@ -14,7 +14,7 @@ def check_fonts(e,data):
  expected=data[5234*2048:5258*2048];actual=bytearray(e.mem(0xd0000)[0x24000:])
  _,labels=asm((ROOT/'tools/particles.asm').read_text(),0xdd00)
  at=labels['fetch_flag']+2-0xc000+0x4000;actual[at]=expected[at]
- for lo,hi in [(0,0x4400),(0x4c00,0x5f00),(0x6000,0xa3c0)]:assert actual[lo:hi]==expected[lo:hi],('resident font changed',hex(lo))
+ for lo,hi in [(0,0x4400),(0x4c00,0x5600),(0x5800,0x5f00),(0x6000,0xa3c0)]:assert actual[lo:hi]==expected[lo:hi],('resident font changed',hex(lo))
 
 def run(core,disc,system,patched,field_state=None,shots=None):
  data=read_track(patched);e=Emu(core,disc,system)

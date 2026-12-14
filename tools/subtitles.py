@@ -20,10 +20,8 @@ def layout(text,glyphs):
  assert spare>=0,text
  # Keep one transparent pixel on either side for the outline. All lines
  # start at the same bit phase to share strips within the 8KB bank.
- ink=np.flatnonzero(line.any(axis=0))
- left=min((x for x in range(1,224,8) if ink[-1]+x<223),
-          key=lambda x:abs(int(ink[0]+ink[-1])+2*x-223))
- return np.pad(line,((0,0),(left,224)))[:,:224]
+ assert not line[:,222:].any(),text
+ return np.pad(line,((0,0),(1,224)))[:,:224]
 
 def compile_captions(path):
  rows=[]
@@ -38,8 +36,12 @@ def compile_captions(path):
  table=bytearray(b'\xff'*8192)
  for i,(start,end,window,text) in enumerate(rows):
   # 80 emulated frames elapse between RUN and completion of the two preloads.
-  record=struct.pack('<HHHBB',round(start*59.82)-80,round(end*59.82)-80,window,len(text),0)
-  for strip in np.packbits(layout(text,glyphs),axis=1).T:
+  image=layout(text,glyphs)
+  ink=np.flatnonzero(image.any(axis=0))
+  cells=(int(ink[-1])+33)//32
+  x=160-(int(ink[0]+ink[-1])+1)//2
+  record=struct.pack('<HHHBB',round(start*59.82)-80,round(end*59.82)-80,window,cells,x)
+  for strip in np.packbits(image,axis=1).T:
    key=strip.tobytes()
    if key not in pointers:
     at=len(pointers)*12
@@ -73,7 +75,7 @@ def patch(d,font_at):
  assert not any(d[at:at+len(data)])
  d[at:at+len(data)]=data
  code,labels=asm((ROOT/'tools/subtitles.asm').read_text()+'\n'+outline_code(),0xcc00)
- assert len(code)<=0xc00
+ assert len(code)<=0xa00
  d[font_at+0x4c00:font_at+0x4c00+len(code)]=code
  thunk,_=asm('''php
  pha
