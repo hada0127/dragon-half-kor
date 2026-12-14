@@ -1,9 +1,9 @@
 {
   "date": "2026-12-14",
-  "version": "1.3.0",
-  "source_tree_sha256": "566fde350e61bc705317e48dd2eb5b8c220a49391d28b419aa9bf4e90f0660a4",
-  "output_bin_sha256": "462af64cd8e73b0a2ba6c65ee0c3ea58f9d9fee67b27fabbcdb51fabfb739e73",
-  "playable_chd_sha256": "cc997b889fbd05dc3de95036aeb131772101d1bc76cb00750a91c5aa09cb8be2",
+  "version": "1.4.0",
+  "source_tree_sha256": "9ecb5573b6692359b8cdcb3b8e895e3c83761fedae5795fb808c6adb5e65150f",
+  "output_bin_sha256": "6b9eb7e0788899516630b149e7a1f675e3f9d91500416436aa31d5ad7d7c9911",
+  "playable_chd_sha256": "b3d4859d92ac616e179108e91dcfbe6ca35dded80fffebfcf805eb85daac4553",
   "core_revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
   "host": "macOS arm64, Apple M5",
   "bios_md5": "38179df8f4ac870017db21ebcbf53114",
@@ -11,13 +11,18 @@
     {
       "name": "full_boot_intro",
       "exit_code": 0,
-      "captions_pixel_matched": 85,
-      "output_frames_matched": 17875,
+      "captions_pixel_matched": 87,
+      "output_frames_matched": 17850,
       "interrupted_cues": 0,
-      "peak_sprite_units_on_caption_lines": 14,
-      "caption_sprite_y": 23,
-      "viewport_heights": [136, 160, 224],
-      "visible_vram_collisions": 0
+      "peak_sprite_units_on_caption_lines": 16,
+      "caption_sprite_y": 219,
+      "viewport_heights": [
+        136,
+        160,
+        224
+      ],
+      "visible_vram_collisions": 0,
+      "volcano_sprite_y": 147
     },
     {
       "name": "gameplay_menus_save_load_battle",

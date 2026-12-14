@@ -112,12 +112,14 @@ frame_active:
  lda #$79
  tam #$20
  jsr flush_pending
+ jsr upload
  jsr viewport
  lda $df10
  beq no_ink
  jsr palette
 no_ink:
  jsr update
+ jsr height
  bra unmap
 disable:
  stz $df20
@@ -219,6 +221,10 @@ clear:
  bne clear
  ldy #6
  lda ($0a),y
+ sta $df26
+ jsr viewport
+ lda $df26
+ and #7
  sta $df1e
  iny
  lda ($0a),y
@@ -273,12 +279,18 @@ rows:
  cmp #28
  bne char_loop
  jsr outline
- ; The previous caption has now passed the display beam.
- jsr flush_pending
- ; Save every pattern word before borrowing the profiled empty window.
- stz $df15
+ ; Schedule the upload after SATB DMA, before the lower rows are drawn.
  lda $df1b
  sta $df16
+ inc $df10
+ inc $df25
+ rts
+upload:
+ lda $df25
+ beq no_upload
+ stz $df25
+ ; Save every pattern word before borrowing the profiled empty window.
+ stz $df15
  st0 #1
  lda $df15
  sta !$0002
@@ -292,7 +304,39 @@ rows:
  ldx $df16
  jsr $e0ae
  tia $8400,$0002,$0700
- inc $df10
+ lda $2246
+ cmp #17
+ bne no_upload
+ ; A 32x16 black mask in the spare 256 bytes clips the last half tile.
+ ldx #2
+mask_half:
+ ldy #16
+mask_row:
+ st1 #255
+ st2 #255
+ dey
+ bne mask_row
+ ldy #48
+mask_plane:
+ st1 #0
+ st2 #0
+ dey
+ bne mask_plane
+ dex
+ bne mask_half
+ ; The 136-line interview uses only the first 17 BAT rows.
+ lda #$40
+ ldx #4
+ jsr $e0ae
+ ldx #192
+blank_bg:
+ st1 #0
+ st2 #1
+ st1 #0
+ st2 #1
+ dex
+ bne blank_bg
+no_upload:
  rts
 ; VBlank latches the previous SATB. Retire its entries now, restore VRAM
 ; after drawing the next line or at the next blank if there is a gap.
@@ -300,13 +344,20 @@ retire:
  lda $df10
  beq restored
  stz $df10
- inc $df22
+ lda $df16
+ sta $df22
  bra original_sat
 restore:
  jsr flush_pending
  lda $df10
  beq restored
  stz $df10
+ lda $df25
+ beq release_now
+ stz $df25
+ bra original_sat
+release_now:
+ ldx $df16
  jsr release_window
 original_sat:
  lda #0
@@ -318,10 +369,10 @@ restored:
 flush_pending:
  lda $df22
  beq restored
+ tax
  stz $df22
 release_window:
  lda $df15
- ldx $df16
  jsr $e0ae
  tia $c400,$0002,$0800
  rts
@@ -364,12 +415,14 @@ sat_loop:
  cpx $df1e
  bcs blank
  lda $df21
- bra put_y
-blank:
- cla
-put_y:
  sta !$0002
- stz !$0003
+ lda $df24
+ sta !$0003
+ bra put_x
+blank:
+ st1 #0
+ st2 #0
+put_x:
  txa
  asl a
  asl a
@@ -386,7 +439,20 @@ put_y:
  sta !$0003
  lda #$8f
  sta !$0002
+ ; A half-empty last cell costs just one 16px sprite unit.
+ txa
+ inc a
+ cmp $df1e
+ bne wide
+ lda $df26
+ and #64
+ bne thin
+wide:
  lda #1
+ bra width
+thin:
+ cla
+width:
  sta !$0003
  clc
  lda $0e
@@ -398,98 +464,128 @@ no_carry:
  inx
  cpx #7
  bne sat_loop
+ ; Preserve the bottom crop of the 136-line interview.
  lda $df20
- bne short_actors
- tia $3e00,$0002,$01c8
+ cmp #17
+ bne check_border
+ ldx #64
+mask_sat:
+ st1 #200
+ st2 #0
+ stx !$0002
+ st2 #0
+ lda $0e
+ sta !$0002
+ lda $0f
+ sta !$0003
+ st1 #$8f
+ st2 #1
+ txa
+ clc
+ adc #32
+ tax
+ cpx #0
+ bne mask_sat
+ tii $3e00,$d600,$0198
+ ldx #$f7
+ lda $d600,x
+ and #$cf
+ sta $d600,x
+ ldx #7
+trim:
+ lda $d700,x
+ and #$cf
+ sta $d700,x
+ txa
+ clc
+ adc #16
+ tax
+ cpx #87
+ bne trim
+ tia $d600,$0002,$0198
  bra commit_sat
-short_actors:
- jsr shifted
- tia $d600,$0002,$01c8
+check_border:
+ ; The reporter scene draws an opaque 64-line matte with eight sprites.
+ ; Its bottom 32 lines already have a black background.
+ lda $3e00
+ cmp #240
+ bne ordinary
+ lda $3e05
+ cmp #3
+ bne ordinary
+ lda $3e04
+ cmp #$e0
+ bne ordinary
+ tii $3e00,$d600,$0040
+ ldx #7
+shorten:
+ lda #$11
+ sta $d600,x
+ txa
+ clc
+ adc #8
+ tax
+ cpx #71
+ bne shorten
+ tia $d600,$0002,$0040
+ tia $3e40,$0002,$0188
+ bra commit_sat
+ordinary:
+ tia $3e00,$0002,$01c8
 commit_sat:
  st0 #19
  st1 #0
  st2 #$7f
  rts
 
-; Open only the unused top border of centered 136/160-line scenes.
-; Keep VBlank at its original scanline and compensate both layers.
 viewport:
- stz $df20
- lda #76
- sta $df21
- ; Keep the final cropped scene intact after the 160-line interviews.
- lda $df12
- cmp #88
- bcs regular_view
  lda $2246
+ sta $df20
+ stz $df24
  cmp #17
- beq short_view
+ beq narrow
  cmp #20
- bne regular_view
- lda #68
+ beq medium
+ lda #16
+ inc $df24
+ bra set_y
+narrow:
+ lda #228
+ bra set_y
+medium:
+ lda #240
+set_y:
  sta $df21
- lda #24
- sta $df20
- st0 #13
- st1 #183
- st2 #0
- st0 #8
- st1 #0
- st2 #0
- st0 #12
- st1 #2
- st2 #31
+ lda $df26
+ bpl normal
+ lda #200
+ sta $df21
+ stz $df24
  rts
-short_view:
- lda #44
- sta $df20
+height:
+ lda $df20
+ cmp #17
+ beq small_height
+ cmp #20
+ bne normal
+ lda #159
+ ldx $df10
+ beq set_height
+ lda #191
+ bra set_height
+small_height:
+ lda #135
+ ldx $df10
+ beq set_height
+ lda #179
+set_height:
  st0 #13
- st1 #179
+ sta !$0002
  st2 #0
- st0 #8
- st1 #212
- st2 #1
- st0 #12
- st1 #2
- st2 #23
-regular_view:
+normal:
  rts
-
 actors:
- lda $df20
- bne adjust_actors
  tia $3e00,$0002,$0200
- rts
-adjust_actors:
- jsr shifted
- tia $d600,$0002,$0200
- rts
-shifted:
- tii $3e00,$d600,$0200
- lda $df20
- beq shifted_done
- ldx #0
-adjust_y:
- clc
- lda $d600,x
- adc $df20
- sta $d600,x
- bcc second
- inc $d601,x
-second:
- clc
- lda $d700,x
- adc $df20
- sta $d700,x
- bcc next_y
- inc $d701,x
-next_y:
- txa
- clc
- adc #8
- tax
- bne adjust_y
-shifted_done:
  rts
 
 choose_window:

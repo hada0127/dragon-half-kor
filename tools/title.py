@@ -38,8 +38,10 @@ def redraw_resource(raw):
  rgb=np.asarray(Image.open(ROOT/'art/title.png').convert('RGB'))
  assert rgb.shape==(80,256,3)
  canvas=np.full((80,256),8,np.uint8)
- canvas[rgb[:,:,0]>=108]=12
- canvas[rgb[:,:,1]>=118]=15
+ red=(rgb[:,:,0]>=120)&(rgb[:,:,1]<112)
+ # Keep the white keyline continuous when a hairline falls between pixels.
+ canvas[dilate(red)|(rgb[:,:,1]>=112)]=15
+ canvas[red]=12
  # The original legal line contains both Studio Hard and the author's/publisher's names.
  legal=np.full((16,256),8,np.uint8)
  font7=bdf.load(ROOT/'font/Galmuri7.bdf')

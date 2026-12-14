@@ -32,28 +32,33 @@ def compile_captions(path):
   rows.append((start,end,window,text))
  assert all(a[1]<=b[0] for a,b in zip(rows,rows[1:]))
  glyphs=bdf.load(ROOT/'font/Galmuri11.bdf')
- font=bytearray(8192);pointers={}
+ font=bytearray();pointers={}
  table=bytearray(b'\xff'*8192)
  for i,(start,end,window,text) in enumerate(rows):
   # 80 emulated frames elapse between RUN and completion of the two preloads.
   image=layout(text,glyphs)
   ink=np.flatnonzero(image.any(axis=0))
   cells=(int(ink[-1])+33)//32
+  # The volcano scene fills the entire lower edge with moving actors.
+  if 51<=start<65:cells|=128
+  if (int(ink[-1])+1)%32<16:cells|=64
   x=160-(int(ink[0]+ink[-1])+1)//2
   record=struct.pack('<HHHBB',round(start*59.82)-80,round(end*59.82)-80,window,cells,x)
   for strip in np.packbits(image,axis=1).T:
    key=strip.tobytes()
    if key not in pointers:
-    at=len(pointers)*12
+    # Shared suffix/prefix rows need only one copy in the strip bank.
+    overlap=next(n for n in range(11,-1,-1) if font.endswith(key[:n]))
+    at=len(font)-overlap
     assert at+12<=8192,'caption strip bank full'
-    font[at:at+12]=key
+    font.extend(key[overlap:])
     pointers[key]=0xa000+at
    record+=struct.pack('<H',pointers[key])
   assert len(record)==64
   table[i*64:(i+1)*64]=record
  assert len(rows)<128
- print('caption strips',len(pointers),'of',8192//12)
- return bytes(font+table)
+ print('caption strips',len(pointers),'bytes',len(font))
+ return bytes(font.ljust(8192,b"\0")+table)
 
 def outline_code():
  # Unroll the 28 interleaved sprite bytes. X is twice the output row.

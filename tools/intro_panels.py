@@ -26,6 +26,17 @@ def patch(data):
    for col in range(w//16):
     off=0xf200+block*512+row*256+col*128
     d[off:off+128]=sprite_encode(image[row*16:row*16+16,block*32+col*16:block*32+col*16+16])
+ # The four preceding blocks scroll past independently of the nameplate.
+ m=text_mask('완벽한 공주!',font,16,16,14,8)
+ image=np.zeros((32,128),np.uint8)
+ left=(128-m.shape[1])//2
+ image[:,left:left+m.shape[1]][np.repeat(m,2,0)]=15
+ for block in range(4):
+  for row in range(2):
+   for col in range(2):
+    x=block*32+col*16
+    off=0xea00+block*512+row*256+col*128
+    d[off:off+128]=sprite_encode(image[row*16:row*16+16,x:x+16])
  payloads[3]=bytes(d)
  # The pursuing fans' captions are embedded among character sprite mosaics.
  font=bdf.load(ROOT/'font/Galmuri11.bdf');source=payloads[23];d=bytearray(source);copies={}

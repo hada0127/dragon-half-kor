@@ -36,10 +36,10 @@ def run(core,disc,system,patched,shots=None):
  from subtitles import layout
  from title import dilate
  expected_pixels=[]
- for text in captions:
+ for ix,text in enumerate(captions):
   ink=np.pad(layout(text,glyphs),((2,2),(0,0)))
   y,x=np.where(dilate(ink))
-  expected_pixels.append((y+23,x+128-(int(x.min()+x.max())+1)//2,ink[y,x]))
+  expected_pixels.append((y+(147 if 7<=ix<=10 else 219),x+128-(int(x.min()+x.max())+1)//2,ink[y,x]))
  previous=None
  displayed=set()
  checked=0
@@ -63,7 +63,7 @@ def run(core,disc,system,patched,shots=None):
     units=(np.bincount(starts,widths,17)-np.bincount(ends,widths,17)).cumsum()
     peak=max(peak,int(units.max()))
     assert peak<=16,('sprite overflow',frame,active,units)
-    assert not any(r[0x1fc8:0x2000]),('actor tail',frame)
+    assert not any(r[0x1f98 if r[0x246]==17 else 0x1fc8:0x2000]),('actor tail',frame)
    # The VDC displays the previous SATB until the next vertical blank.
    if previous is not None:
     buf,width,height,pitch=e.frame
@@ -86,8 +86,8 @@ def run(core,disc,system,patched,shots=None):
     ys=ys.pop()
     positioned.add(offset)
     heights.add(r[0x246]*8)
-    assert ys-64+(v.VSR>>8)-12==23,('caption height',frame,ys,v.VSR)
-    if offset not in seen:
+    assert ys-64+(v.VSR>>8)-12==(147 if 7<=offset//64<=10 else 219),('caption height',frame,ys,v.VSR)
+    if offset not in seen and not f[0x29f25]:
      assert vr[window:window+1792]==caption_pixels(captions[offset//64],glyphs),('caption pixels',offset//64)
      seen.add(offset)
     mw=[32,64,128,128][v.MWR>>4&3];mh=64 if v.MWR&64 else 32
@@ -114,10 +114,10 @@ def run(core,disc,system,patched,shots=None):
     # Foreground 15 must differ from transparent 0 in the blinking sprite palette.
     assert bytes(r[0x1dfe:0x1e00])!=bytes(r[0x1de0:0x1de2]),'invisible title prompt'
     prompt=True
-   if shots and frame%60==0 and frame//60 in [22,34,55,66,138,144,160,182,195,201,210,214,230,270,278,295,310,329,334,345,350,390,408,442,452,480]:e.shot(shots/f'intro-{frame//60:03}.png',2)
+   if shots and frame%60==0 and frame//60 in [22,34,55,67,70,74,138,144,154,160,182,195,201,210,214,230,270,278,298,310,329,334,345,350,390,408,442,452,480]:e.shot(shots/f'intro-{frame//60:03}.png',2)
   assert len(seen)==count,(len(seen),count)
   assert positioned==seen and heights=={136,160,224},(len(positioned),heights)
-  print(f'PASS: {count} outlined captions at fixed Y=23 across 136/160/224-line modes')
+  print(f'PASS: {count} outlined captions at fixed Y=219 (volcano Y=147) across 136/160/224-line modes')
   assert len(displayed)==count
   print(f'PASS: {checked} output frames matched ink and outline; peak {peak}/16 sprite units')
   assert prompt,'Korean title start prompt not reached'
