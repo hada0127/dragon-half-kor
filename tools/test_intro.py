@@ -14,18 +14,18 @@ from hasm import asm
 class VDC(C.Structure):
  _fields_=[('display_counter',C.c_uint32),('sat_dma',C.c_int32),('select',C.c_uint8)]+[(n,C.c_uint16) for n in 'MAWR MARR CR RCR BXR BYR MWR HSR HDR VSR VDR VCR DCR SOUR DESR LENR SATB'.split()]
 
-def caption_pixels(data,offset):
- font=data[5258*2048:5262*2048];record=data[5262*2048+offset:5262*2048+offset+64]
+def caption_pixels(text,glyphs):
+ from subtitles import layout
  image=np.ones((16,224),np.uint8)
- for x,pointer in enumerate(struct.unpack('<28H',record[8:])):
-  for y,bits in enumerate(font[pointer-0xa000:pointer-0xa000+8]):
-   for bit in range(8):
-    if bits & (128>>bit):image[4+y,x*8+bit]=15
+ image[2:14][layout(text,glyphs)]=15
  return b''.join(sprite_encode(image[:,i*16:i*16+16]) for i in range(14))
 
 def run(core,disc,system,patched,shots=None):
  data=read_track(patched);font=data[5234*2048:5258*2048]
- count=sum(bool(l) and not l.startswith('#') for l in (ROOT/'text/intro.tsv').read_text().splitlines())
+ import bdf
+ glyphs=bdf.load(ROOT/'font/Galmuri11.bdf')
+ captions=[l.split('\t')[-1] for l in (ROOT/'text/intro.tsv').read_text().splitlines() if l and not l.startswith('#')]
+ count=len(captions)
  _,labels=asm((ROOT/'tools/particles.asm').read_text(),0xdd00);flag=labels['fetch_flag']+2-0xc000+0x4000
  e=Emu(core,disc,system);v=VDC.from_address(C.c_void_p.in_dll(e.core,'vdc').value)
  if shots:shots.mkdir(parents=True,exist_ok=True)
@@ -40,7 +40,7 @@ def run(core,disc,system,patched,shots=None):
     offset=f[0x29f13]+f[0x29f14]*256;window=(f[0x29f15]+f[0x29f16]*256)*2
     assert offset//64<count
     if offset not in seen:
-     assert vr[window:window+1792]==caption_pixels(data,offset),('caption pixels',offset//64)
+     assert vr[window:window+1792]==caption_pixels(captions[offset//64],glyphs),('caption pixels',offset//64)
      seen.add(offset)
     mw=[32,64,128,128][v.MWR>>4&3];mh=64 if v.MWR&64 else 32
     for off in range(0,mw*mh*2,2):
@@ -66,7 +66,7 @@ def run(core,disc,system,patched,shots=None):
     # Foreground 15 must differ from transparent 0 in the blinking sprite palette.
     assert bytes(r[0x1dfe:0x1e00])!=bytes(r[0x1de0:0x1de2]),'invisible title prompt'
     prompt=True
-   if shots and frame%60==0 and frame//60 in [22,138,160,270,278,310,390,442,480]:e.shot(shots/f'intro-{frame//60:03}.png',2)
+   if shots and frame%60==0 and frame//60 in [22,138,160,182,270,278,310,390,442,480]:e.shot(shots/f'intro-{frame//60:03}.png',2)
   assert len(seen)==count,(len(seen),count)
   assert prompt,'Korean title start prompt not reached'
   print(f'PASS: full boot; {count} captions matched pixels; zero VRAM/palette collisions; resident fonts preserved; Korean title prompt loaded')

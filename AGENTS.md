@@ -19,3 +19,8 @@
 - Do not infer coverage from string counts or a fullwidth Shift-JIS scan alone. Inspect 8px text, embedded SFX,
   animation copies and alternate party endings. Record any newly found untranslated asset before declaring completion.
 - Keep AGENTS.md, CLAUDE.md and DESIGN.md consistent when a memory or format contract changes.
+
+## Opening artwork and captions
+Keep art/title.png at 256×80 and check all three logo copies in resource 16.
+The 224×12 caption area uses 28 pointers to 8×12 strips per cue, at most 682 unique strips in bank $78.
+Preserve the 16px sprite height and check the longest line in test_intro.py.

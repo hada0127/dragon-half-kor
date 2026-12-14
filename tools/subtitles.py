@@ -1,10 +1,25 @@
 """Timed Korean captions, independent of the fixed-width game dialogue font."""
 from pathlib import Path
 import struct
+import numpy as np
 import bdf
 from hasm import asm
 ROOT=Path(__file__).resolve().parents[1]
 SECTOR=5258
+
+def layout(text,glyphs):
+ # Compose before slicing so a syllable can cross sprite boundaries.
+ cells=[]
+ for c in text:
+  width=4 if c in ' ,.!' else 8 if c.isascii() else 12
+  glyph=bdf.cell(glyphs[ord(c)])
+  assert not glyph[:,width:].any(),c
+  cells.append(glyph[:,:width])
+ line=np.hstack(cells)
+ spare=224-line.shape[1]
+ assert spare>=0,text
+ left=round(spare/16)*8
+ return np.pad(line,((0,0),(left,spare-left)))
 
 def compile_captions(path):
  rows=[]
@@ -12,24 +27,26 @@ def compile_captions(path):
   if not line or line.startswith('#'):continue
   start,end,window,text=line.split('\t');start=float(start);end=float(end);window=int(window,16)
   assert 0<start<end<450
-  assert len(text)<=28,(len(text),text)
   rows.append((start,end,window,text))
  assert all(a[1]<=b[0] for a,b in zip(rows,rows[1:]))
- chars=sorted(set(' '+''.join(r[3] for r in rows)))
- assert len(chars)<=1024
- glyphs=bdf.load(ROOT/'font/Galmuri7.bdf');font=bytearray(8192)
- for i,c in enumerate(chars):
-  a=bdf.cell(glyphs[ord(c)],w=8,h=8,baseline=7)
-  font[i*8:i*8+8]=bytes(sum(int(a[y,x])<<(7-x) for x in range(8)) for y in range(8))
- pointers={c:0xa000+i*8 for i,c in enumerate(chars)}
+ glyphs=bdf.load(ROOT/'font/Galmuri11.bdf')
+ font=bytearray(8192);pointers={}
  table=bytearray(b'\xff'*8192)
  for i,(start,end,window,text) in enumerate(rows):
   # 80 emulated frames elapse between RUN and completion of the two preloads.
   record=struct.pack('<HHHBB',round(start*59.82)-80,round(end*59.82)-80,window,len(text),0)
-  record+=b''.join(struct.pack('<H',pointers[c]) for c in text.center(28))
+  for strip in np.packbits(layout(text,glyphs),axis=1).T:
+   key=strip.tobytes()
+   if key not in pointers:
+    at=len(pointers)*12
+    assert at+12<=8192,'caption strip bank full'
+    font[at:at+12]=key
+    pointers[key]=0xa000+at
+   record+=struct.pack('<H',pointers[key])
   assert len(record)==64
   table[i*64:(i+1)*64]=record
  assert len(rows)<128
+ print('caption strips',len(pointers),'of',8192//12)
  return bytes(font+table)
 
 def patch(d,font_at):

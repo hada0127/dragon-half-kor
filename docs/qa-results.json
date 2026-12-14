@@ -1,9 +1,9 @@
 {
   "date": "2026-12-14",
-  "version": "1.0.0",
-  "source_tree_sha256": "e2b45e418ebe17d9416d60fd364642b31d2b590c7bd7f6ebed34fc9272bf13c2",
-  "output_bin_sha256": "e6b24d37598090445868287dda9eb76c7b5809b23b9d654902e4d8a9b1eb58d5",
-  "playable_chd_sha256": "85fa9190e3783c08163233b8ead7e493223bc2a8e6c8b8dc0a8450b4428b8a22",
+  "version": "1.1.0",
+  "source_tree_sha256": "921183c202d1e9d031054582568cbd232a7797cdeeec9a0692858b5f96d2b275",
+  "output_bin_sha256": "4edb9dc29d49198fcbddfd99416f925421db99127f664b527870e0b69efadc7f",
+  "playable_chd_sha256": "cea6e9af896262349ea07eb05047c07a967bb2d181259ee043ed09d9ce33fe28",
   "core_revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
   "host": "macOS arm64, Apple M5",
   "bios_md5": "38179df8f4ac870017db21ebcbf53114",
@@ -45,7 +45,7 @@
       "exit_code": 0,
       "mirrored_equal_sectors": 5338,
       "preserved_original_mirror_differences": 46,
-      "edc_ecc_changed_sectors": 782,
+      "edc_ecc_changed_sectors": 784,
       "audio_unchanged": true
     },
     {

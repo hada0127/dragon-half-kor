@@ -1,10 +1,12 @@
 # 드래곤하프 한글화
 
-PC엔진 Super CD-ROM² 일본판 『드래곤하프』 한글 패치 v1.0.0.
+PC엔진 Super CD-ROM² 일본판 『드래곤하프』 한글 패치 v1.1.0.
 대사·아이템·퀘스트·메뉴·크레딧, 음성 인트로 자막과 타이틀·설정·필드·전투·엔딩의 그림 글자를 한국어로 바꾼다.
 원래 음성·음악과 브랜드 표기는 유지한다. 게임 이미지와 BIOS는 포함하지 않는다.
 
-[패치 묶음](releases/dragon-half-ko-v1.0.0.zip) · [적용 안내](releases/v1.0.0/README.txt) · [검증 기록](docs/QA.md)
+[패치 묶음](releases/dragon-half-ko-v1.1.0.zip) · [적용 안내](releases/v1.1.0/README.txt) · [검증 기록](docs/QA.md)
+
+v1.1.0에서 [오프닝 자막](docs/screenshots/opening-caption.png)을 8px에서 12px로 키우고 [한글 타이틀](docs/screenshots/title.png)을 새로 그렸다.
 
 ## 패치 적용
 
@@ -12,11 +14,11 @@ PC엔진 Super CD-ROM² 일본판 『드래곤하프』 한글 패치 v1.0.0.
 macOS에서는 `brew install xdelta rom-tools`로 설치할 수 있다.
 
 ```sh
-python3 releases/v1.0.0/apply.py 'Dragon Half (Japan).chd' .work/korean
+python3 releases/v1.1.0/apply.py 'Dragon Half (Japan).chd' .work/korean
 ```
 
 출력 CUE를 Super CD-ROM² 에뮬레이터에서 실행한다. 원본 BIN·패치·출력 BIN의 SHA-256을 자동 검증한다.
-지원하는 원본과 출력 해시는 [manifest.json](releases/v1.0.0/manifest.json)에 있다.
+지원하는 원본과 출력 해시는 [manifest.json](releases/v1.1.0/manifest.json)에 있다.
 이전 에뮬레이터 저장 상태는 새 글꼴 로드를 건너뛰므로 CUE에서 새로 부팅한 뒤 게임 내 저장을 불러온다.
 
 ## 소스 빌드

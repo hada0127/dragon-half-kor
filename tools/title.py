@@ -2,7 +2,8 @@
 from pathlib import Path
 import numpy as np
 import bdf
-from art import decode,encode
+from art import encode
+from PIL import Image
 from pack import entries,repack
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE=0x4d800
@@ -33,13 +34,12 @@ def redraw_resource(raw):
  for x,y,w,h in regions:allowed[y:y+h,x:x+w]=True
  used=set(map(int,(bat&0xfff)[allowed]));outside=set(map(int,(bat&0xfff)[~allowed]))
  pool=sorted(used-outside)
- font=bdf.load(ROOT/'font/Galmuri14.bdf')
- bm=text_mask('드래곤하프',font,14,16,14)
- bm=np.repeat(np.repeat(bm,3,0),3,1)
- canvas=np.full((80,256),8,np.uint8);mask=np.zeros_like(canvas,bool)
- x=(256-bm.shape[1])//2;y=(80-bm.shape[0])//2
- mask[y:y+bm.shape[0],x:x+bm.shape[1]]=bm
- canvas[dilate(mask,2)]=15;canvas[dilate(mask,1)]=10;canvas[mask]=12
+ # Quantize the Korean wordmark to the original title palette.
+ rgb=np.asarray(Image.open(ROOT/'art/title.png').convert('RGB'))
+ assert rgb.shape==(80,256,3)
+ canvas=np.full((80,256),8,np.uint8)
+ canvas[rgb[:,:,0]>=108]=12
+ canvas[rgb[:,:,1]>=118]=15
  # The original legal line contains both Studio Hard and the author's/publisher's names.
  legal=np.full((16,256),8,np.uint8)
  font7=bdf.load(ROOT/'font/Galmuri7.bdf')
@@ -85,5 +85,6 @@ def patch(data):
     effect[off:off+128]=sprite_encode(fx[row*16:row*16+16,col*32+dx*16:col*32+dx*16+16])
  payloads[8]=bytes(effect)
  result=repack(payloads)
+ print("title package",len(result),"/",NEXT-PACKAGE)
  assert len(result)<=NEXT-PACKAGE,(len(result),NEXT-PACKAGE)
  return result

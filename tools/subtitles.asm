@@ -250,12 +250,12 @@ char_loop:
  sta $09
  lda #$78
  tam #$20
- ; A pair of 8px characters occupies the high/low byte of a 16px sprite row.
+ ; A pair of 8x12 strips occupies the high/low byte of a 16px sprite row.
  lda $df17
  and #1
  eor #1
  clc
- adc #40
+ adc #36
  sta $0c
  lda $df17
  lsr a
@@ -271,7 +271,7 @@ char_loop:
  sta $0c
 left_cell:
  ldy #0
- ldx #8
+ ldx #12
 rows:
  lda ($08),y
  sta ($0c),y

@@ -1,30 +1,30 @@
-# v1.0.0 검증 기록
+# v1.1.0 검증 기록
 
 2026-12-14, macOS arm64 / Apple M5에서 실행했다.
 모든 아래 최종 명령의 종료 코드는 **0**이다. 구조화한 결과는 [qa-results.json](qa-results.json)에 있다.
 
 ## 검증 대상 revision
 
-- 버전: v1.0.0
-- 소스 트리 SHA-256: `e2b45e418ebe17d9416d60fd364642b31d2b590c7bd7f6ebed34fc9272bf13c2`
-- 출력 BIN SHA-256: `e6b24d37598090445868287dda9eb76c7b5809b23b9d654902e4d8a9b1eb58d5`
-- 실행 CHD SHA-256: `85fa9190e3783c08163233b8ead7e493223bc2a8e6c8b8dc0a8450b4428b8a22`
+- 버전: v1.1.0
+- 소스 트리 SHA-256: `921183c202d1e9d031054582568cbd232a7797cdeeec9a0692858b5f96d2b275`
+- 출력 BIN SHA-256: `4edb9dc29d49198fcbddfd99416f925421db99127f664b527870e0b69efadc7f`
+- 실행 CHD SHA-256: `cea6e9af896262349ea07eb05047c07a967bb2d181259ee043ed09d9ce33fe28`
 - core: 공식 libretro/beetle-pce-fast-libretro `2e08e70fdb558ad865b738d48ffab5b03c4716e7`, `make SYSTEM_ZLIB=1 -j6`
 - BIOS: 헤더 없는 일본 System Card 3.0, MD5 `38179df8f4ac870017db21ebcbf53114`
 - Python venv의 NumPy/Pillow와 ctypes headless frontend를 사용했다. 창/브라우저/실기기 QA는 아니다.
 - 패키지 도구: xdelta 3.2.1, chdman 0.289.
 
-소스 트리 hash는 tools/text/font 직속의 .py/.asm/.tsv/.bdf/.txt 파일을 경로순으로 정렬하고,
+소스 트리 hash는 tools/text/font/art 직속의 .py/.asm/.tsv/.bdf/.txt/.png 파일을 경로순으로 정렬하고,
 각각 `상대 경로 + NUL + 파일 바이트 + NUL`을 SHA-256에 넣어 계산했다.
 문서·스크린샷·릴리스 ZIP은 이 소스 hash에 포함하지 않는다.
 
 ## 실행 명령과 실제 출력
 
 `CORE=.work/pce-core/mednafen_pce_fast_libretro.dylib`,
-`DISC=.work/ko-candidate4.cue`, `BIN=.work/ko-candidate4.bin`, `SYS=.work/system`으로 아래 인자를 사용했다.
+`DISC=.work/ko110.cue`, `BIN=.work/ko110.bin`, `SYS=.work/system`으로 아래 인자를 사용했다.
 
 ```sh
-.work/venv/bin/python tools/test_intro.py "$CORE" "$DISC" "$SYS" "$BIN" --shots .work/candidate4-shots
+.work/venv/bin/python tools/test_intro.py "$CORE" "$DISC" "$SYS" "$BIN" --shots .work/v110-shots
 ```
 
 ```text
@@ -35,7 +35,7 @@ PASS: full boot; 83 captions matched pixels; zero VRAM/palette collisions; resid
 실제 표시 영역의 BG/배우/palette 충돌은 6-frame 간격, 상주 글꼴은 60-frame 간격으로 확인했고 타이틀 시작 안내의 패턴·색도 검사했다.
 
 ```sh
-.work/venv/bin/python tools/test_gameplay.py "$CORE" "$DISC" "$SYS" "$BIN" --field-state .work/candidate4-field.state --shots .work/candidate4-shots
+.work/venv/bin/python tools/test_gameplay.py "$CORE" "$DISC" "$SYS" "$BIN" --field-state .work/v110-field.state --shots .work/v110-shots
 ```
 
 ```text
@@ -48,7 +48,7 @@ PASS: field encounter, battle inputs and messages; resident Korean fonts preserv
 8px HUD font도 실제 VRAM에서 비교했다.
 
 ```sh
-.work/venv/bin/python tools/test_endings.py "$CORE" "$DISC" "$SYS" "$BIN" .work/candidate4-field.state --shots .work/candidate4-shots
+.work/venv/bin/python tools/test_endings.py "$CORE" "$DISC" "$SYS" "$BIN" .work/v110-field.state --shots .work/v110-shots
 ```
 
 ```text
@@ -63,7 +63,7 @@ PASS: ending stages 10/11/12/13, credits and final scene; resident Korean fonts 
 최종 CHD를 직접 실행하여 다음 검증도 수행했다.
 
 ```sh
-.work/venv/bin/python tools/test_render.py "$CORE" '.work/Dragon Half (Korean v1.0.0).chd' "$SYS/syscard3.pce" .work/jp.bin "$BIN"
+.work/venv/bin/python tools/test_render.py "$CORE" '.work/Dragon Half (Korean v1.1.0).chd' "$SYS/syscard3.pce" .work/jp.bin "$BIN"
 ```
 
 ```text
@@ -79,11 +79,11 @@ CD에서 글꼴 6 banks를 읽은 뒤, CPU PC/RAM 치트로 모든 542음절을 
 ## 디스크·배포 패치 검증
 
 ```sh
-.work/venv/bin/python tools/release.py .work/jp.bin "$BIN" .work/jp.cue releases/v1.0.0
+.work/venv/bin/python tools/release.py .work/jp.bin "$BIN" .work/jp.cue releases/v1.1.0
 ```
 
 ```text
-PASS: 5338 matching mirror sectors; 46 original tail differences preserved; 782 changed/extended sectors with valid EDC/ECC; all audio unchanged
+PASS: 5338 matching mirror sectors; 46 original tail differences preserved; 784 changed/extended sectors with valid EDC/ECC; all audio unchanged
 PASS: xdelta round trip matched tested disc
 ```
 
@@ -91,14 +91,14 @@ PASS: xdelta round trip matched tested disc
 xdelta를 다시 decode한 BIN은 위의 최종 BIN SHA-256과 일치했다.
 
 ```sh
-python3 releases/v1.0.0/apply.py 'Dragon Half (Japan).chd' .work/applied-release
-chdman createcd -i "$DISC" -o '.work/Dragon Half (Korean v1.0.0).chd' -np 6
-chdman extractcd -i '.work/Dragon Half (Korean v1.0.0).chd' -o .work/chd-roundtrip/roundtrip.cue -ob .work/chd-roundtrip/roundtrip.bin
+python3 releases/v1.1.0/apply.py 'Dragon Half (Japan).chd' .work/v110-applied
+chdman createcd -i "$DISC" -o '.work/Dragon Half (Korean v1.1.0).chd' -np 6
+chdman extractcd -i '.work/Dragon Half (Korean v1.1.0).chd' -o .work/v110-roundtrip.cue -ob .work/v110-roundtrip.bin
 ```
 
 ```text
 PASS: patch applied and output SHA-256 verified
-PASS: CHD extract BIN SHA-256 matches final release e6b24d37598090445868287dda9eb76c7b5809b23b9d654902e4d8a9b1eb58d5
+PASS: CHD extract BIN SHA-256 matches final release 4edb9dc29d49198fcbddfd99416f925421db99127f664b527870e0b69efadc7f
 ```
 
 실제 원본 CHD를 패치 적용 도구에 입력해 원본 추출·해시 검사·패치·출력 검증을 모두 통과했다.
@@ -106,7 +106,7 @@ PASS: CHD extract BIN SHA-256 matches final release e6b24d37598090445868287dda9e
 
 ## 화면 증거
 
-[타이틀](screenshots/title.png) · [인트로 자막](screenshots/opening-caption.png) · [방송 안내문](screenshots/broadcast-card.png) ·
+[타이틀](screenshots/title.png) · [인트로 자막](screenshots/opening-caption.png) · [최장 자막](screenshots/opening-long.png) · [방송 안내문](screenshots/broadcast-card.png) ·
 [필드 메뉴](screenshots/field-menu.png) · [설정](screenshots/options.png) · [전투](screenshots/battle.png) ·
 [밍크 엔딩](screenshots/mink-ending.png) · [마나 엔딩 효과 글자](screenshots/mana-ending.png) · [마지막 장면](screenshots/final-scene.png)
 

@@ -12,3 +12,8 @@ keep those changes in QA RAM, outside build.py and release discs. Check font pre
 
 Read docs/QA.md for reproducible commands and the exact tested output hash. Do not treat the documented emulator
 coverage as real-hardware verification or an exhaustive run of every random quest and item combination.
+
+## Opening artwork and captions
+Keep art/title.png at 256×80 and check all three logo copies in resource 16.
+The 224×12 caption area uses 28 pointers to 8×12 strips per cue, at most 682 unique strips in bank $78.
+Preserve the 16px sprite height and check the longest line in test_intro.py.
