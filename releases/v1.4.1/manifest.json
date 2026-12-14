@@ -1,0 +1,17 @@
+{
+  "version": "1.4.1",
+  "source": {
+    "bin_sha256": "a3936911bc4867a1ad545085837696f0b5a3df4eef82c14da2b82281d9a8e459",
+    "tested_chd_sha256": "987f31f9f57bde9954a8b59acf51f75541c8f2496ae6d19e0be6620e63c2a353"
+  },
+  "patch": {
+    "file": "dragon-half-ko-v1.4.1.xdelta",
+    "sha256": "2de8ebd7ebe60bd0d0420719a88ec47acc469b13feb22853ef8aee0ce71415e8"
+  },
+  "output": {
+    "bin": "Dragon Half (Korean v1.4.1).bin",
+    "cue": "Dragon Half (Korean v1.4.1).cue",
+    "sha256": "1053549a42a2ae48462c92f2bf1424a8929d1113e6525fda54bc7e2c9dc7cac2",
+    "bytes": 401554608
+  }
+}

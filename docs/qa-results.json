@@ -1,9 +1,9 @@
 {
-  "date": "2026-12-14",
-  "version": "1.4.0",
-  "source_tree_sha256": "9ecb5573b6692359b8cdcb3b8e895e3c83761fedae5795fb808c6adb5e65150f",
-  "output_bin_sha256": "6b9eb7e0788899516630b149e7a1f675e3f9d91500416436aa31d5ad7d7c9911",
-  "playable_chd_sha256": "b3d4859d92ac616e179108e91dcfbe6ca35dded80fffebfcf805eb85daac4553",
+  "date": "2026-12-15",
+  "version": "1.4.1",
+  "source_tree_sha256": "90f6c9a58a6090a3cbef1c7b7576ca118a86eca16f40fdd480f4540f3a4e14d0",
+  "output_bin_sha256": "1053549a42a2ae48462c92f2bf1424a8929d1113e6525fda54bc7e2c9dc7cac2",
+  "playable_chd_sha256": "90293b99d072bdb2bf2c57b723fa3f705d0d666e89a4dfc948a89a9ef7cd3f15",
   "core_revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
   "host": "macOS arm64, Apple M5",
   "bios_md5": "38179df8f4ac870017db21ebcbf53114",
@@ -22,7 +22,8 @@
         224
       ],
       "visible_vram_collisions": 0,
-      "volcano_sprite_y": 147
+      "volcano_sprite_y": 147,
+      "run_matches_original": true
     },
     {
       "name": "gameplay_menus_save_load_battle",

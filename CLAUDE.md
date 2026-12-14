@@ -15,6 +15,7 @@ coverage as real-hardware verification or an exhaustive run of every random ques
 
 ## Opening artwork and captions
 Keep art/title.png at 256×80 and check all three logo copies in resource 16.
+For resource 18 retain the original RUN sprite with palette index 13 and check all 8 rows of the right N stem.
 The 224×12 caption area uses 28 pointers to 8×12 strips per cue, packed into 8192 bytes in bank $78 by overlapping matching edge rows.
 Preserve the 16px sprite height and check the longest line in test_intro.py.
 Use sprite colors 0/1/3 for transparency, 1px outline and ink. Reserve $7F:$CB00–$CB1D for outline scratch.

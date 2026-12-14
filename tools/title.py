@@ -67,11 +67,20 @@ def patch(data):
  src=data[PACKAGE:NEXT]
  items=entries(src);payloads=[p for _,p in items]
  payloads[16]=redraw_resource(payloads[16])
- from field_art import sprite_encode
- font=bdf.load(ROOT/'font/Galmuri11.bdf')
- image=np.zeros((16,128),np.uint8);mask=text_mask('RUN으로 시작',font,12,12,11,6)
- x=(128-mask.shape[1])//2;image[2:14,x:x+mask.shape[1]][mask]=15
- assert len(payloads[18])==1024
+ from field_art import sprite_decode,sprite_encode
+ # Keep the original PUSH RUN sprite's RUN, including its full N and blinking ink.
+ prompt=payloads[18]
+ assert len(prompt)==1024
+ original=np.hstack([sprite_decode(prompt[i:i+128]) for i in range(0,1024,128)])
+ image=np.zeros_like(original)
+ image[:,7:52]=original[:,74:119]
+ # 8-row lettering with broad stems and single-row crossbars, matching RUN.
+ for x,rows in [
+  (54,[0x0ff0,0x1c38,0x381c,0x381c,0x1c38,0x0ff0,0,0x7ffe]), # 으
+  (70,[0x3ffc,0x001c,0x3ffc,0x3800,0x3ffc,0x0380,0x0380,0x7ffe]), # 로
+  (91,[0x0e0e,0x0e0e,0x0e0e,0x1f0e,0x1b0e,0x318e,0x60ce,0x000e]), # 시
+  (107,[0x7fce,0x0e0e,0x1b0f,0x318e,0x60ce,0,0x3ffe,0x000e])]: # 작
+  image[5:13,x:x+16][np.unpackbits(np.array(rows,'>u2').view('u1')).reshape(8,16).astype(bool)]=13
  payloads[18]=b''.join(sprite_encode(image[:,i*16:i*16+16]) for i in range(8))
  # The two heartbeat frames consist only of transparent pixels and color 8.
  fx=np.zeros((128,64),np.uint8);font=bdf.load(ROOT/'font/Galmuri14.bdf')

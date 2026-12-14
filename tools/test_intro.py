@@ -111,8 +111,11 @@ def run(core,disc,system,patched,shots=None):
    if frame>460*60 and not prompt and r[0x1e04]==0x80 and r[0x1e05]==3:
     expected=entries(data[0x4d800:0x6a000])[18][1]
     assert vr[0xe000:0xe400]==expected,'title prompt differs'
-    # Foreground 15 must differ from transparent 0 in the blinking sprite palette.
-    assert bytes(r[0x1dfe:0x1e00])!=bytes(r[0x1de0:0x1de2]),'invisible title prompt'
+    # Foreground 13 must differ from transparent 0 in the blinking sprite palette.
+    assert bytes(r[0x1dfa:0x1dfc])!=bytes(r[0x1de0:0x1de2]),'invisible title prompt'
+    from field_art import sprite_decode
+    pixels=np.hstack([sprite_decode(expected[i:i+128]) for i in range(0,1024,128)])
+    assert set(np.unique(pixels))=={0,13} and (pixels[5:13,49:52]==13).all(), 'RUN ink or N stem'
     prompt=True
    if shots and frame%60==0 and frame//60 in [22,34,55,67,70,74,138,144,154,160,182,195,201,210,214,230,270,278,298,310,329,334,345,350,390,408,442,452,480]:e.shot(shots/f'intro-{frame//60:03}.png',2)
   assert len(seen)==count,(len(seen),count)

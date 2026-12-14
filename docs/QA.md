@@ -1,14 +1,14 @@
-# v1.4.0 검증 기록
+# v1.4.1 검증 기록
 
-2026-12-14, macOS arm64 / Apple M5에서 실행했다.
+2026-12-15, macOS arm64 / Apple M5에서 실행했다.
 모든 아래 최종 명령의 종료 코드는 **0**이다. 구조화한 결과는 [qa-results.json](qa-results.json)에 있다.
 
 ## 검증 대상 revision
 
-- 버전: v1.4.0
-- 소스 트리 SHA-256: `9ecb5573b6692359b8cdcb3b8e895e3c83761fedae5795fb808c6adb5e65150f`
-- 출력 BIN SHA-256: `6b9eb7e0788899516630b149e7a1f675e3f9d91500416436aa31d5ad7d7c9911`
-- 실행 CHD SHA-256: `b3d4859d92ac616e179108e91dcfbe6ca35dded80fffebfcf805eb85daac4553`
+- 버전: v1.4.1
+- 소스 트리 SHA-256: `90f6c9a58a6090a3cbef1c7b7576ca118a86eca16f40fdd480f4540f3a4e14d0`
+- 출력 BIN SHA-256: `1053549a42a2ae48462c92f2bf1424a8929d1113e6525fda54bc7e2c9dc7cac2`
+- 실행 CHD SHA-256: `90293b99d072bdb2bf2c57b723fa3f705d0d666e89a4dfc948a89a9ef7cd3f15`
 - core: 공식 libretro/beetle-pce-fast-libretro `2e08e70fdb558ad865b738d48ffab5b03c4716e7`, `make SYSTEM_ZLIB=1 -j6`
 - BIOS: 헤더 없는 일본 System Card 3.0, MD5 `38179df8f4ac870017db21ebcbf53114`
 - Python venv의 NumPy/Pillow와 ctypes headless frontend를 사용했다. 창/브라우저/실기기 QA는 아니다.
@@ -21,10 +21,10 @@
 ## 실행 명령과 실제 출력
 
 `CORE=.work/pce-core/mednafen_pce_fast_libretro.dylib`,
-`DISC=.work/ko140b.cue`, `BIN=.work/ko140b.bin`, `SYS=.work/system`으로 아래 인자를 사용했다.
+`DISC=.work/ko141.cue`, `BIN=.work/ko141.bin`, `SYS=.work/system`으로 아래 인자를 사용했다.
 
 ```sh
-.work/venv/bin/python tools/test_intro.py "$CORE" "$DISC" "$SYS" "$BIN" --shots .work/v140-shots
+.work/venv/bin/python tools/test_intro.py "$CORE" "$DISC" "$SYS" "$BIN" --shots .work/v141-shots
 ```
 
 ```text
@@ -32,6 +32,8 @@ PASS: 87 outlined captions at fixed Y=219 (volcano Y=147) across 136/160/224-lin
 PASS: 17850 output frames matched ink and outline; peak 16/16 sprite units
 PASS: full boot; 87 captions matched pixels; zero VRAM/palette collisions; resident fonts preserved; Korean title prompt loaded
 ```
+
+480초의 두 배 캡처에서 일본판 RUN과 한글판 RUN의 90×16픽셀 영역이 RGB까지 일치했다. N 오른쪽 세로획의 3×8픽셀을 검사했다.
 
 83개는 하단 Y=219, 화산 장면 4개는 인물 위 Y=147에 고정했다. 스프라이트 제한을 켰다. 이전 SATB가 화면에 나오는 한 프레임 차이를 반영해 실제 RGB565의 흰 글자와 검은 테두리를 전수 대조했다. 87개 각각 중간에 끊기지 않았고 자막 줄의 16px 스프라이트 수는 배우 포함 최대 16개였다. 자막이 없는 줄의 원본 자체 초과 여부는 검사 대상에서 제외했다.
 
@@ -42,7 +44,7 @@ PASS: full boot; 87 captions matched pixels; zero VRAM/palette collisions; resid
 실제 표시 영역의 BG/배우/palette 충돌은 6-frame 간격, 상주 글꼴은 60-frame 간격으로 확인했고 타이틀 시작 안내의 패턴·색도 검사했다.
 
 ```sh
-.work/venv/bin/python tools/test_gameplay.py "$CORE" "$DISC" "$SYS" "$BIN" --field-state .work/v140-field.state --shots .work/v140-shots
+.work/venv/bin/python tools/test_gameplay.py "$CORE" "$DISC" "$SYS" "$BIN" --field-state .work/v141-field.state --shots .work/v141-shots
 ```
 
 ```text
@@ -55,7 +57,7 @@ PASS: field encounter, battle inputs and messages; resident Korean fonts preserv
 8px HUD font도 실제 VRAM에서 비교했다.
 
 ```sh
-.work/venv/bin/python tools/test_endings.py "$CORE" "$DISC" "$SYS" "$BIN" .work/v140-field.state --shots .work/v140-shots
+.work/venv/bin/python tools/test_endings.py "$CORE" "$DISC" "$SYS" "$BIN" .work/v141-field.state --shots .work/v141-shots
 ```
 
 ```text
@@ -70,7 +72,7 @@ PASS: ending stages 10/11/12/13, credits and final scene; resident Korean fonts 
 최종 CHD를 직접 실행하여 다음 검증도 수행했다.
 
 ```sh
-.work/venv/bin/python tools/test_render.py "$CORE" '.work/Dragon Half (Korean v1.4.0).chd' "$SYS/syscard3.pce" .work/jp.bin "$BIN"
+.work/venv/bin/python tools/test_render.py "$CORE" '.work/Dragon Half (Korean v1.4.1).chd' "$SYS/syscard3.pce" .work/jp.bin "$BIN"
 ```
 
 ```text
@@ -86,7 +88,7 @@ CD에서 글꼴 6 banks를 읽은 뒤, CPU PC/RAM 치트로 모든 542음절을 
 ## 디스크·배포 패치 검증
 
 ```sh
-.work/venv/bin/python tools/release.py .work/jp.bin "$BIN" .work/jp.cue releases/v1.4.0
+.work/venv/bin/python tools/release.py .work/jp.bin "$BIN" .work/jp.cue releases/v1.4.1
 ```
 
 ```text
@@ -98,14 +100,14 @@ PASS: xdelta round trip matched tested disc
 xdelta를 다시 decode한 BIN은 위의 최종 BIN SHA-256과 일치했다.
 
 ```sh
-python3 releases/v1.4.0/apply.py 'Dragon Half (Japan).chd' .work/v140-applied
-chdman createcd -i "$DISC" -o '.work/Dragon Half (Korean v1.4.0).chd' -np 6
-chdman extractcd -i '.work/Dragon Half (Korean v1.4.0).chd' -o .work/v140-roundtrip.cue -ob .work/v140-roundtrip.bin
+python3 releases/v1.4.1/apply.py 'Dragon Half (Japan).chd' .work/v141-applied
+chdman createcd -i "$DISC" -o '.work/Dragon Half (Korean v1.4.1).chd' -np 6
+chdman extractcd -i '.work/Dragon Half (Korean v1.4.1).chd' -o .work/v141-roundtrip.cue -ob .work/v141-roundtrip.bin
 ```
 
 ```text
 PASS: patch applied and output SHA-256 verified
-PASS: CHD extract BIN SHA-256 matches final release 6b9eb7e0788899516630b149e7a1f675e3f9d91500416436aa31d5ad7d7c9911
+PASS: CHD extract BIN SHA-256 matches final release 1053549a42a2ae48462c92f2bf1424a8929d1113e6525fda54bc7e2c9dc7cac2
 ```
 
 실제 원본 CHD를 패치 적용 도구에 입력해 원본 추출·해시 검사·패치·출력 검증을 모두 통과했다.
