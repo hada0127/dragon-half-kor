@@ -18,8 +18,12 @@ def layout(text,glyphs):
  line=np.hstack(cells)
  spare=224-line.shape[1]
  assert spare>=0,text
- left=round(spare/16)*8
- return np.pad(line,((0,0),(left,spare-left)))
+ # Keep one transparent pixel on either side for the outline. All lines
+ # start at the same bit phase to share strips within the 8KB bank.
+ ink=np.flatnonzero(line.any(axis=0))
+ left=min((x for x in range(1,224,8) if ink[-1]+x<223),
+          key=lambda x:abs(int(ink[0]+ink[-1])+2*x-223))
+ return np.pad(line,((0,0),(left,224)))[:,:224]
 
 def compile_captions(path):
  rows=[]
@@ -49,12 +53,26 @@ def compile_captions(path):
  print('caption strips',len(pointers),'of',8192//12)
  return bytes(font+table)
 
+def outline_code():
+ # Unroll the 28 interleaved sprite bytes. X is twice the output row.
+ # The vertical union fits in the spare 256 bytes after the sprite buffer.
+ cols=[0x8400+(i//2)*128+1-i%2 for i in range(28)]
+ code=['stz $8b00','stz $8b1d','ldx #2','outline_row:']
+ for i,addr in enumerate(cols,0x8b01):
+  code.extend([f'lda {addr+30},x',f'ora {addr+32},x',f'ora {addr+34},x',f'sta {i}'])
+ for i,addr in enumerate(cols,0x8b01):
+  # Carry the adjacent bits across tile and sprite boundaries.
+  code.extend([f'lda {i+1}','asl a',f'lda {i}','rol a',f'ora {i}','sta $0e',
+               f'lda {i-1}','lsr a',f'lda {i}','ror a','ora $0e',f'sta {addr},x'])
+ code.extend(['inx','inx','cpx #30','beq outline_done','jmp outline_row','outline_done:','rts'])
+ return '\n'.join(code)
+
 def patch(d,font_at):
  data=compile_captions(ROOT/'text/intro.tsv')
  at=SECTOR*2048
  assert not any(d[at:at+len(data)])
  d[at:at+len(data)]=data
- code,labels=asm((ROOT/'tools/subtitles.asm').read_text(),0xcc00)
+ code,labels=asm((ROOT/'tools/subtitles.asm').read_text()+'\n'+outline_code(),0xcc00)
  assert len(code)<=0xc00
  d[font_at+0x4c00:font_at+0x4c00+len(code)]=code
  thunk,_=asm('''php

@@ -16,8 +16,11 @@ class VDC(C.Structure):
 
 def caption_pixels(text,glyphs):
  from subtitles import layout
- image=np.ones((16,224),np.uint8)
- image[2:14][layout(text,glyphs)]=15
+ from title import dilate
+ ink=np.pad(layout(text,glyphs),((2,2),(0,0)))
+ assert not ink[:,[0,-1]].any()
+ image=dilate(ink).astype(np.uint8)
+ image[ink]=3
  return b''.join(sprite_encode(image[:,i*16:i*16+16]) for i in range(14))
 
 def run(core,disc,system,patched,shots=None):
@@ -29,7 +32,7 @@ def run(core,disc,system,patched,shots=None):
  _,labels=asm((ROOT/'tools/particles.asm').read_text(),0xdd00);flag=labels['fetch_flag']+2-0xc000+0x4000
  e=Emu(core,disc,system);v=VDC.from_address(C.c_void_p.in_dll(e.core,'vdc').value)
  if shots:shots.mkdir(parents=True,exist_ok=True)
- seen=set();prompt=False
+ seen=set();positioned=set();heights=set();prompt=False
  try:
   e.run(180);e.press('start')
   for frame in range(500*60):
@@ -39,6 +42,13 @@ def run(core,disc,system,patched,shots=None):
    if f[0x29f10]:
     offset=f[0x29f13]+f[0x29f14]*256;window=(f[0x29f15]+f[0x29f16]*256)*2
     assert offset//64<count
+    if vr[0xfe06]==0x8f:
+     ys={struct.unpack_from('<H',vr,0xfe00+i*8)[0] for i in range(7)}
+     assert len(ys)==1
+     ys=ys.pop()
+     positioned.add(offset)
+     heights.add(v.VDR+1)
+     assert ys-64+(v.VSR>>8)-12==172,('caption height',frame,ys,v.VSR)
     if offset not in seen:
      assert vr[window:window+1792]==caption_pixels(captions[offset//64],glyphs),('caption pixels',offset//64)
      seen.add(offset)
@@ -66,8 +76,10 @@ def run(core,disc,system,patched,shots=None):
     # Foreground 15 must differ from transparent 0 in the blinking sprite palette.
     assert bytes(r[0x1dfe:0x1e00])!=bytes(r[0x1de0:0x1de2]),'invisible title prompt'
     prompt=True
-   if shots and frame%60==0 and frame//60 in [22,138,160,182,270,278,310,390,442,480]:e.shot(shots/f'intro-{frame//60:03}.png',2)
+   if shots and frame%60==0 and frame//60 in [22,138,160,182,270,278,310,334,390,442,452,480]:e.shot(shots/f'intro-{frame//60:03}.png',2)
   assert len(seen)==count,(len(seen),count)
+  assert positioned==seen and heights=={136,160,224},(len(positioned),heights)
+  print('PASS: 83 outlined captions at fixed Y=172 across 136/160/224-line modes')
   assert prompt,'Korean title start prompt not reached'
   print(f'PASS: full boot; {count} captions matched pixels; zero VRAM/palette collisions; resident fonts preserved; Korean title prompt loaded')
  finally:e.close()

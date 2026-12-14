@@ -194,28 +194,8 @@ install:
  sta !$0003
  st0 #2
  tai $0002,$c400,$0800
- ; All seven 32x16 sprites have a solid black backing (color 1).
+ ; Transparent background. Plane 1 is ink, plane 0 is ink plus outline.
  ldx #0
-fill:
- lda #$ff
- sta $8400,x
- sta $8480,x
- sta $8500,x
- sta $8580,x
- sta $8600,x
- sta $8680,x
- sta $8700,x
- sta $8780,x
- sta $8800,x
- sta $8880,x
- sta $8900,x
- sta $8980,x
- sta $8a00,x
- sta $8a80,x
- inx
- cpx #32
- bne fill
- ldx #32
 clear:
  stz $8400,x
  stz $8480,x
@@ -275,33 +255,15 @@ left_cell:
 rows:
  lda ($08),y
  sta ($0c),y
- pha
- lda $0c
- clc
- adc #32
- sta $0c
- pla
- sta ($0c),y
- pha
- lda $0c
- clc
- adc #32
- sta $0c
- pla
- sta ($0c),y
- lda $0c
- sec
- sbc #62
- sta $0c
+ inc $0c
  iny
- ; Destination pointer advances by two bytes; source by one.
- dec $0c
  dex
  bne rows
  inc $df17
  lda $df17
  cmp #28
  bne char_loop
+ jsr outline
  lda #$79
  tam #$20
  lda $df15
@@ -315,7 +277,7 @@ rows:
  sta $0403
  stz $0404
  stz $0405
- lda #$ff
+ lda #$f3
  sta $0402
  lda #1
  sta $0403
@@ -358,17 +320,15 @@ pattern_shift:
  bne pattern_shift
  ldx #0
 sat_loop:
- ; Height is read from this caption's metadata, not the overscan image height.
+ ; VSR centers each viewport. SAT Y = 64 + (height / 2) + 49.
+ ; All three modes start the caption at scanline 172 in the core.
  lda $2246
  asl a
  asl a
- asl a
  clc
- adc #48
+ adc #113
  sta !$0002
- lda #0
- adc #0
- sta !$0003
+ stz !$0003
  txa
  asl a
  asl a
@@ -486,3 +446,6 @@ available:
  rts
 bits:
  .db 1,2,4,8,16,32,64,128
+
+outline:
+ ; Unrolled code appended by subtitles.py.

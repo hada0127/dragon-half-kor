@@ -1,9 +1,9 @@
 {
   "date": "2026-12-14",
-  "version": "1.1.0",
-  "source_tree_sha256": "921183c202d1e9d031054582568cbd232a7797cdeeec9a0692858b5f96d2b275",
-  "output_bin_sha256": "4edb9dc29d49198fcbddfd99416f925421db99127f664b527870e0b69efadc7f",
-  "playable_chd_sha256": "cea6e9af896262349ea07eb05047c07a967bb2d181259ee043ed09d9ce33fe28",
+  "version": "1.2.0",
+  "source_tree_sha256": "305d8f3101f99279759da4aeaa4180041be01cfce9e1ee6a2391254ec75cc1ba",
+  "output_bin_sha256": "4752c1d54f892b89d11050d174dab2b8c645e2bbb29968e8b561eea9b89b79ec",
+  "playable_chd_sha256": "5f9216e609f8ee0fd00619d23196f87dc96571cbfa2efcecef4cdf77126f9f46",
   "core_revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
   "host": "macOS arm64, Apple M5",
   "bios_md5": "38179df8f4ac870017db21ebcbf53114",
@@ -12,6 +12,8 @@
       "name": "full_boot_intro",
       "exit_code": 0,
       "captions_pixel_matched": 83,
+      "caption_sprite_y": 172,
+      "viewport_heights": [136, 160, 224],
       "visible_vram_collisions": 0
     },
     {
@@ -45,7 +47,7 @@
       "exit_code": 0,
       "mirrored_equal_sectors": 5338,
       "preserved_original_mirror_differences": 46,
-      "edc_ecc_changed_sectors": 784,
+      "edc_ecc_changed_sectors": 785,
       "audio_unchanged": true
     },
     {
