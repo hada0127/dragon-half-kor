@@ -1,14 +1,25 @@
 # 드래곤하프 한글화
 
-PC엔진 Super CD-ROM² 『드래곤하프』 일본판의 한글 패치 개발 저장소.
+PC엔진 Super CD-ROM² 일본판 『드래곤하프』 한글 패치 v1.0.0.
+대사·아이템·퀘스트·메뉴·크레딧, 음성 인트로 자막과 타이틀·설정·필드·전투·엔딩의 그림 글자를 한국어로 바꾼다.
+원래 음성·음악과 브랜드 표기는 유지한다. 게임 이미지와 BIOS는 포함하지 않는다.
 
-**개발 중. 전체 한글화가 완료된 배포판은 아직 없다.**
+[패치 묶음](releases/dragon-half-ko-v1.0.0.zip) · [적용 안내](releases/v1.0.0/README.txt) · [검증 기록](docs/QA.md)
 
-현재 대사·아이템·설정·전투 메시지·크레딧의 문자열 교체와 한글 출력,
-인원/파티 선택 및 설정 화면의 그림 글자를 구현하고 있다.
-타이틀, 필드/전투의 작은 글자와 그림, 모든 분기·엔딩의 실행 검증은 작업 중이다.
+## 패치 적용
 
-게임 이미지와 BIOS는 포함하지 않는다. 빌드에는 본인 소유 일본판 원본이 필요하다.
+본인 소유 일본판 BIN 또는 CHD가 필요하다. Python 3, `xdelta3`, CHD 입력에는 `chdman`을 준비한다.
+macOS에서는 `brew install xdelta rom-tools`로 설치할 수 있다.
+
+```sh
+python3 releases/v1.0.0/apply.py 'Dragon Half (Japan).chd' .work/korean
+```
+
+출력 CUE를 Super CD-ROM² 에뮬레이터에서 실행한다. 원본 BIN·패치·출력 BIN의 SHA-256을 자동 검증한다.
+지원하는 원본과 출력 해시는 [manifest.json](releases/v1.0.0/manifest.json)에 있다.
+이전 에뮬레이터 저장 상태는 새 글꼴 로드를 건너뛰므로 CUE에서 새로 부팅한 뒤 게임 내 저장을 불러온다.
+
+## 소스 빌드
 
 ```sh
 python3 -m venv .work/venv
@@ -17,11 +28,32 @@ chdman extractcd -i 'Dragon Half (Japan).chd' -o .work/jp.cue -ob .work/jp.bin
 .work/venv/bin/python tools/build.py .work/jp.bin .work/ko.bin
 ```
 
-출력 BIN과 함께 쓸 CUE는 원본 CUE의 FILE 이름을 `ko.bin`으로 바꾸면 된다.
-같은 이름의 출력 파일을 덮어쓰지 않는다. 최종 패치 생성 도구와 배포 안내는 검증 후 추가한다.
+출력 BIN을 참조하도록 원본 CUE의 FILE 이름을 바꾼다. 출력 파일은 덮어쓰지 않는다.
+한글 글꼴과 자막을 마지막 데이터 트랙에 넣으며 기존 오디오 트랙의 시작 위치와 내용은 보존한다.
 
-- 번역: `text/ko.tsv`, `text/dialogue.tsv`, `text/credits.tsv`
-- 글꼴: 갈무리, SIL OFL 1.1 (`font/Galmuri-LICENSE.txt`)
-- 분석·검증 상태: [docs/DESIGN.md](docs/DESIGN.md)
-- 참고한 기존 작업: [성야물어](https://github.com/hada0127/seiya-monogatari-kor),
-  [GS 미카미](https://github.com/hada0127/gs-mikami-kor)
+- 번역: [ko.tsv](text/ko.tsv), [dialogue.tsv](text/dialogue.tsv), [credits.tsv](text/credits.tsv), [hud.tsv](text/hud.tsv), [intro.tsv](text/intro.tsv)
+- 구조·그림 글자 위치·메모리 계약: [DESIGN.md](docs/DESIGN.md)
+- 글꼴: 갈무리, SIL OFL 1.1 ([라이선스](font/Galmuri-LICENSE.txt))
+
+## 자동 검증
+
+검증에는 공식 [Beetle PCE Fast](https://github.com/libretro/beetle-pce-fast-libretro) libretro core와
+헤더 없는 일본 System Card 3.0 BIOS가 필요하다. BIOS는 `.work/system/syscard3.pce`에 별도로 둔다.
+아래 예시는 `.work/ko.cue`가 `.work/ko.bin`을 참조한다고 가정한다.
+
+```sh
+.work/venv/bin/python tools/test_disc.py .work/jp.bin .work/ko.bin
+.work/venv/bin/python tools/test_render.py .work/pce-core/mednafen_pce_fast_libretro.dylib .work/ko.cue .work/system/syscard3.pce .work/jp.bin .work/ko.bin
+.work/venv/bin/python tools/test_intro.py .work/pce-core/mednafen_pce_fast_libretro.dylib .work/ko.cue .work/system .work/ko.bin
+.work/venv/bin/python tools/test_gameplay.py .work/pce-core/mednafen_pce_fast_libretro.dylib .work/ko.cue .work/system .work/ko.bin --field-state .work/field.state
+.work/venv/bin/python tools/test_endings.py .work/pce-core/mednafen_pce_fast_libretro.dylib .work/ko.cue .work/system .work/ko.bin .work/field.state
+```
+
+인트로와 게임 메뉴 검사는 새 부팅에서 진행한다. 엔딩 검사는 CPU/RAM 치트로 네 분기에 진입한다.
+실제 PC엔진 하드웨어와 모든 랜덤 퀘스트·아이템 조합의 완주를 검증한 것은 아니다.
+
+## 레퍼런스
+
+hada0127의 [성야물어](https://github.com/hada0127/seiya-monogatari-kor)와
+[GS 미카미](https://github.com/hada0127/gs-mikami-kor)를 참고했다.
+HuC6280 조립기, BDF 글꼴 처리, CD 섹터 처리와 headless 에뮬레이터 검증 방식의 출처·적용 범위는 DESIGN.md에 기록했다.

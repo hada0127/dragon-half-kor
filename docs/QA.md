@@ -1,0 +1,120 @@
+# v1.0.0 검증 기록
+
+2026-12-14, macOS arm64 / Apple M5에서 실행했다.
+모든 아래 최종 명령의 종료 코드는 **0**이다. 구조화한 결과는 [qa-results.json](qa-results.json)에 있다.
+
+## 검증 대상 revision
+
+- 버전: v1.0.0
+- 소스 트리 SHA-256: `e2b45e418ebe17d9416d60fd364642b31d2b590c7bd7f6ebed34fc9272bf13c2`
+- 출력 BIN SHA-256: `e6b24d37598090445868287dda9eb76c7b5809b23b9d654902e4d8a9b1eb58d5`
+- 실행 CHD SHA-256: `85fa9190e3783c08163233b8ead7e493223bc2a8e6c8b8dc0a8450b4428b8a22`
+- core: 공식 libretro/beetle-pce-fast-libretro `2e08e70fdb558ad865b738d48ffab5b03c4716e7`, `make SYSTEM_ZLIB=1 -j6`
+- BIOS: 헤더 없는 일본 System Card 3.0, MD5 `38179df8f4ac870017db21ebcbf53114`
+- Python venv의 NumPy/Pillow와 ctypes headless frontend를 사용했다. 창/브라우저/실기기 QA는 아니다.
+- 패키지 도구: xdelta 3.2.1, chdman 0.289.
+
+소스 트리 hash는 tools/text/font 직속의 .py/.asm/.tsv/.bdf/.txt 파일을 경로순으로 정렬하고,
+각각 `상대 경로 + NUL + 파일 바이트 + NUL`을 SHA-256에 넣어 계산했다.
+문서·스크린샷·릴리스 ZIP은 이 소스 hash에 포함하지 않는다.
+
+## 실행 명령과 실제 출력
+
+`CORE=.work/pce-core/mednafen_pce_fast_libretro.dylib`,
+`DISC=.work/ko-candidate4.cue`, `BIN=.work/ko-candidate4.bin`, `SYS=.work/system`으로 아래 인자를 사용했다.
+
+```sh
+.work/venv/bin/python tools/test_intro.py "$CORE" "$DISC" "$SYS" "$BIN" --shots .work/candidate4-shots
+```
+
+```text
+PASS: full boot; 83 captions matched pixels; zero VRAM/palette collisions; resident fonts preserved; Korean title prompt loaded
+```
+
+새 부팅부터 30,000 frames를 재생했다. 자막 83개 모두 CPU가 만든 sprite pixels와 기준 글꼴을 비교했다.
+실제 표시 영역의 BG/배우/palette 충돌은 6-frame 간격, 상주 글꼴은 60-frame 간격으로 확인했고 타이틀 시작 안내의 패턴·색도 검사했다.
+
+```sh
+.work/venv/bin/python tools/test_gameplay.py "$CORE" "$DISC" "$SYS" "$BIN" --field-state .work/candidate4-field.state --shots .work/candidate4-shots
+```
+
+```text
+PASS: normal boot -> field; 8px Korean menus; quest/use/discard; SRAM save/load restored 999 -> 300
+PASS: field encounter, battle inputs and messages; resident Korean fonts preserved
+```
+
+새 부팅 → 파티/설정 → 필드 대사/카드 이동 → 퀘스트/사용/버리기/시스템 → 저장·로드 → 필드 조우 전투를 실행했다.
+저장 후 소지금을 RAM 치트로 999로 바꾸고 게임의 불러오기를 실행해 저장값 300으로 복원됨을 검사했다.
+8px HUD font도 실제 VRAM에서 비교했다.
+
+```sh
+.work/venv/bin/python tools/test_endings.py "$CORE" "$DISC" "$SYS" "$BIN" .work/candidate4-field.state --shots .work/candidate4-shots
+```
+
+```text
+PASS: ending stages 10/11/12/13, credits and final scene; resident Korean fonts preserved for 600 seconds
+```
+
+위에서 만든 같은 빌드의 필드 상태에서 CPU/RAM 치트로 네 파티의 엔딩 분기에 진입했다.
+기존 IRQ callback을 비운 뒤 원래 CD loader로 엔딩 모듈을 읽었다. 36,000 frames 동안
+네 승리 그림, 크레딧과 마지막 장면을 재생하고 120-frame 간격으로 한글 font/code 메모리를 대조했다.
+정상 게임 완주나 보스전 통과를 가장한 결과가 아니다.
+
+최종 CHD를 직접 실행하여 다음 검증도 수행했다.
+
+```sh
+.work/venv/bin/python tools/test_render.py "$CORE" '.work/Dragon Half (Korean v1.0.0).chd' "$SYS/syscard3.pce" .work/jp.bin "$BIN"
+```
+
+```text
+full boot: six font banks loaded from CD
+16x16 542 glyphs executed and matched
+12x12 542 glyphs executed and matched
+particles: 564 CPU cases matched (all syllables, both suffix forms, spaces, digits)
+```
+
+CD에서 글꼴 6 banks를 읽은 뒤, CPU PC/RAM 치트로 모든 542음절을 두 크기로 출력해 1,084개 bitmap을 비교했다.
+조사는 모든 음절의 받침, 다섯 조사의 양쪽 형태, 공백과 숫자 독음의 564 cases를 검사했다.
+
+## 디스크·배포 패치 검증
+
+```sh
+.work/venv/bin/python tools/release.py .work/jp.bin "$BIN" .work/jp.cue releases/v1.0.0
+```
+
+```text
+PASS: 5338 matching mirror sectors; 46 original tail differences preserved; 782 changed/extended sectors with valid EDC/ECC; all audio unchanged
+PASS: xdelta round trip matched tested disc
+```
+
+원본 전체 BIN SHA-256, 미러의 원래 차이, 모든 수정/추가 sector의 EDC/ECC, 오디오/pregap의 바이트 보존을 검사했다.
+xdelta를 다시 decode한 BIN은 위의 최종 BIN SHA-256과 일치했다.
+
+```sh
+python3 releases/v1.0.0/apply.py 'Dragon Half (Japan).chd' .work/applied-release
+chdman createcd -i "$DISC" -o '.work/Dragon Half (Korean v1.0.0).chd' -np 6
+chdman extractcd -i '.work/Dragon Half (Korean v1.0.0).chd' -o .work/chd-roundtrip/roundtrip.cue -ob .work/chd-roundtrip/roundtrip.bin
+```
+
+```text
+PASS: patch applied and output SHA-256 verified
+PASS: CHD extract BIN SHA-256 matches final release e6b24d37598090445868287dda9eb76c7b5809b23b9d654902e4d8a9b1eb58d5
+```
+
+실제 원본 CHD를 패치 적용 도구에 입력해 원본 추출·해시 검사·패치·출력 검증을 모두 통과했다.
+새 CHD를 다시 추출한 BIN도 동일했다. 릴리스에는 게임 이미지와 BIOS를 넣지 않았다.
+
+## 화면 증거
+
+[타이틀](screenshots/title.png) · [인트로 자막](screenshots/opening-caption.png) · [방송 안내문](screenshots/broadcast-card.png) ·
+[필드 메뉴](screenshots/field-menu.png) · [설정](screenshots/options.png) · [전투](screenshots/battle.png) ·
+[밍크 엔딩](screenshots/mink-ending.png) · [마나 엔딩 효과 글자](screenshots/mana-ending.png) · [마지막 장면](screenshots/final-scene.png)
+
+## 범위와 한계
+
+플레이어용 대사/아이템/퀘스트/메뉴/크레딧과 발견한 타이틀·필드·전투·엔딩 그림 글자, 음성 인트로 자막을 반영했다.
+일반 문자열 850곳·8px 문자열 16곳·자막 83개라는 수치는 교체 수이며 그 자체가 화면 검증이나 완료율의 근거는 아니다.
+문자열의 원래 byte/control 경계를 유지하므로 일부 표현은 짧게 옮겼다.
+
+실제 PC엔진 하드웨어, 다른 에뮬레이터의 인트로 타이밍, 모든 랜덤 의뢰·아이템 조합의 완주는 미검증이다.
+원래 일본어 음성과 음악은 보존하며, 브랜드명과 실제 RUN 버튼 이름도 유지한다.

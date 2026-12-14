@@ -1,4 +1,4 @@
-; MPR6=$84, BIOS arguments F8/F9=character, FA/FB=destination, FF=size.
+; MPR6=$7C, BIOS arguments F8/F9=character, FA/FB=destination, FF=size.
 ; Glyphs are preloaded into unused Super CD banks $7A-$7F.
 render:
  lda $f9

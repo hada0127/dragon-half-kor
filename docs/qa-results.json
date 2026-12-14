@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-14",
+  "version": "1.0.0",
+  "source_tree_sha256": "e2b45e418ebe17d9416d60fd364642b31d2b590c7bd7f6ebed34fc9272bf13c2",
+  "output_bin_sha256": "e6b24d37598090445868287dda9eb76c7b5809b23b9d654902e4d8a9b1eb58d5",
+  "playable_chd_sha256": "85fa9190e3783c08163233b8ead7e493223bc2a8e6c8b8dc0a8450b4428b8a22",
+  "core_revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
+  "host": "macOS arm64, Apple M5",
+  "bios_md5": "38179df8f4ac870017db21ebcbf53114",
+  "tests": [
+    {
+      "name": "full_boot_intro",
+      "exit_code": 0,
+      "captions_pixel_matched": 83,
+      "visible_vram_collisions": 0
+    },
+    {
+      "name": "gameplay_menus_save_load_battle",
+      "exit_code": 0,
+      "save_load_money": [
+        999,
+        300
+      ]
+    },
+    {
+      "name": "four_endings_credits",
+      "exit_code": 0,
+      "stages": [
+        "10",
+        "11",
+        "12",
+        "13"
+      ],
+      "frames": 36000
+    },
+    {
+      "name": "chd_glyph_cpu",
+      "exit_code": 0,
+      "large_glyphs": 542,
+      "small_glyphs": 542,
+      "particle_cases": 564
+    },
+    {
+      "name": "disc_integrity",
+      "exit_code": 0,
+      "mirrored_equal_sectors": 5338,
+      "preserved_original_mirror_differences": 46,
+      "edc_ecc_changed_sectors": 782,
+      "audio_unchanged": true
+    },
+    {
+      "name": "xdelta_decode_roundtrip",
+      "exit_code": 0,
+      "matches_tested_bin": true
+    },
+    {
+      "name": "apply_release_to_original_chd",
+      "exit_code": 0,
+      "matches_tested_bin": true
+    },
+    {
+      "name": "chd_create_extract_roundtrip",
+      "exit_code": 0,
+      "matches_tested_bin": true
+    }
+  ]
+}

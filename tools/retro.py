@@ -62,11 +62,12 @@ class Emu:
         self.frame = None
         self.keys = set()
         self.nframe = 0
+        self.audio_sink = None
         self.maps = {}
         self.options = {k.encode(): v.encode() for k, v in (options or {}).items()}
         self._keep = []
         self._sysdir = C.c_char_p(str(sysdir).encode())
-        self._cbs = (ENV(self._env), VID(self._video), AUDB(lambda l, r: None), AUD(lambda d, n: n),
+        self._cbs = (ENV(self._env), VID(self._video), AUDB(lambda l, r: None), AUD(self._audio),
                      POLL(lambda: None), INP(self._input))
         c = self.core
         c.retro_set_environment(self._cbs[0])
@@ -122,6 +123,11 @@ class Emu:
         if not data:
             return
         self.frame = (C.string_at(data, pitch * h), w, h, pitch)
+
+    def _audio(self, data, frames):
+        if self.audio_sink is not None:
+            self.audio_sink(C.string_at(data, frames * 4))
+        return frames
 
     def _input(self, port, dev, idx, bid):
         return int(port == 0 and dev == 1 and bid in self.keys)

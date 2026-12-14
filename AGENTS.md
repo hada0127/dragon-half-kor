@@ -1,11 +1,21 @@
 # Dragon Half Korean localization
 
-- Target: hada0127/dragon-half-kor; PCE Super CD-ROM² Japanese Dragon Half.
-- The release is unfinished. Do not describe text replacement counts as full localization coverage.
-- Keep source CHD/BIN, BIOS, emulator cores, save states and analysis dumps in ignored `.work/`.
-  Commit only patch sources, translations, tools, evidence selected for documentation, and eventual binary patches.
-- Read docs/DESIGN.md before changing code/graphics. All offsets there exclude raw CD sector headers.
-- Preserve audio tracks and original track starts. Track 22 is a shortened mirror and must be extended for added data.
-- Fonts and renderer use Super CD RAM banks 7A–7F. Verify font integrity through every tested game mode.
-- QA may use emulator PC/RAM edits to reach scenes quickly; distinguish those from actual full boot/playthrough evidence.
-- Keep a list of untranslated/unverified graphics, alternate routes and voiced scenes. Completion requires addressing them.
+- Target: hada0127/dragon-half-kor, Japanese PCE Super CD-ROM² Dragon Half.
+- Read docs/DESIGN.md before changing code, text encodings or graphics. Offsets exclude raw CD sector headers.
+- Keep original discs, BIOS, cores, save states, models and analysis dumps in ignored `.work/`.
+  Commit patch sources, translations, selected QA evidence and xdelta releases; never commit a playable disc image.
+- Preserve every audio byte and original track start. Track 22 is a shortened mirror; preserve its 46 original differences.
+- The main Korean font is limited to 544 syllables. Banks 7A–7F also contain code, caption backup/buffer and runtime state.
+  Do not increase the limit or reuse memory without updating the documented layout and executing the CPU tests.
+- The single-byte 8px HUD is separate from Shift-JIS dialogue. Update both field and battle HUD fonts and text/hud.tsv.
+- Runtime hooks must preserve the original caller contract for registers, flags, MPRs, scratch ZP and return values. On HuC6280, low I/O addresses
+  need forced absolute operands (`!$0002`); `$02` addresses RAM at $2002.
+- Compare compressed packages against actual CD loader sector budgets, not the next known resource.
+- Caption allocation must respect live actors, palette 15, the $98 busy flag and sprite uploads.
+- Use current-build cold boots for QA. Old emulator states bypass font loading. Clearly label CPU/RAM cheats;
+  a forced ending is not evidence of a complete playthrough.
+- Run the relevant test_disc, test_render, test_intro, test_gameplay and test_endings tools after binary changes.
+  Bind QA reports to the tested output SHA-256 and state the core, BIOS, host, commands and exit codes.
+- Do not infer coverage from string counts or a fullwidth Shift-JIS scan alone. Inspect 8px text, embedded SFX,
+  animation copies and alternate party endings. Record any newly found untranslated asset before declaring completion.
+- Keep AGENTS.md, CLAUDE.md and DESIGN.md consistent when a memory or format contract changes.

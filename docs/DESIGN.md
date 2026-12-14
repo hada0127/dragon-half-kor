@@ -1,87 +1,118 @@
-# 구조와 진행 상태
+# 디스크·문자·그래픽 구조
 
-최종 완료 전 작업 기록. 아래 수치는 전체 범위 완료율이 아니다.
+## 원본과 CD 레이아웃
 
-## 원본과 CD
+원본과 출력의 정확한 SHA-256은 releases/v1.0.0/manifest.json에 있다.
+빌드 대상은 사용자 소유 일본판 CHD에서 추출한 단일 BIN이며, build.py는 트랙 2 payload 해시를 검사한다.
 
-- 사용자 제공 `Dragon Half (Japan).chd`, SHA-256
-  `987f31f9f57bde9954a8b59acf51f75541c8f2496ae6d19e0be6620e63c2a353`.
-- `chdman extractcd` 단일 BIN SHA-256
-  `a3936911bc4867a1ad545085837696f0b5a3df4eef82c14da2b82281d9a8e459`.
-- MODE1/2352 트랙 2: BIN sector 3590, user sectors 5384.
-  그 2048-byte user payload만 연결한 SHA-256:
-  `774037ac29b20de04192084197db8e1bc40212b9c5dc6e55c22a57bcb23b038c`.
-- 트랙 22: BIN sector 165345, 원본 5235 sectors. 트랙 2의 짧은 미러.
-  새 글꼴을 담기 위해 트랙 2와 같은 5384 sectors까지 확장한다.
-  마지막 트랙만 확장하므로 기존 오디오 트랙 시작 위치는 바뀌지 않는다.
-- 모든 변경 MODE1 sector의 EDC/ECC를 다시 계산한다 (`tools/cdimg.py`).
+- 트랙 2: raw BIN sector 3590, MODE1/2352, 5384 user sectors.
+- 트랙 22: raw sector 165345, 원본 5235 sectors. 트랙 2의 짧은 미러다.
+- 트랙 22의 user sectors 5142–5187은 원래부터 다른 46 sectors이므로 원본 그대로 보존한다.
+- 마지막 트랙을 5384 sectors로 늘린다. 기존 오디오 트랙과 pregap의 위치·바이트는 바뀌지 않는다.
+- 수정·추가한 MODE1 sector의 EDC/ECC를 다시 만든다. 출력 BIN은 401554608 bytes다.
+
+아래 오프셋은 모두 **raw sector header를 제외한 트랙 2 user payload 기준**이다.
+원본의 첫 sector에 들어 있는 BIOS 저작권/제작진 자료와 0x9A51xx/0x9CD1xx의 개발용 DOS 문서 잔재는
+플레이어에게 표시되는 게임 대사가 아니다. 임의로 바꾸지 않는다.
 
 ## 메모리와 한글 출력
 
-- $80: 공통 루틴. 트랙 2 0x11000–0x12FFF → CPU $4000–$5FFF.
-- $81–$83: 전환되는 실행 모듈. 설정 모듈은 0x6D800 → CPU $6000.
-- $84: 최초 bootstrap. 0x1000 → CPU $C000.
-- Super CD RAM $68–$79: 원본 그래픽/리소스. 현재 확인한 부팅·설정·필드에서는
-  $7A–$7F를 사용하지 않는다. **모든 게임 모드에서 보존되는지는 추가 검증 필요.**
-- 한글은 정렬한 음절 순서 i를 `F0+i//128, 80+i%128`로 인코딩한다.
-  큰 글꼴은 $7A–$7C, 작은 글꼴은 $7D–$7F에 32 bytes/음절.
-- renderer는 $7C:$DC00, 출력 준비는 $7C:$DE00에 있다.
-  이 코드 자리와 겹치지 않도록 최대 음절 수 736. 현재 542음절.
-- 글꼴/renderer 전체 48KB를 비어 있던 user sector 5234부터 24 sectors에 넣고
-  bootstrap $C600에서 BIOS CD_READ로 한 번 읽는다.
-- 원본의 BIOS font 호출 경로 $4F5B/$55C1을 갈아낀다.
-  MPR6를 $7C로 임시 전환하고, renderer는 MPR5로 글꼴을 읽는다.
-  호출자가 실행 중인 bank를 바꾸지 않도록 구분한다.
-- 12px 글꼴은 원본처럼 앞 4 bytes를 비우고 한 비트 오른쪽으로 민다.
-- 문장별 원래 바이트 수와 NUL/제어코드 위치를 보존한다. 남는 칸은 전각 공백이다.
-  문법상 조사와 줄나눔/공백이 어색한 곳은 실화면에서 계속 교정해야 한다.
+| 위치 | 용도 |
+| --- | --- |
+| 0x11000–0x12FFF → bank $80:$4000–$5FFF | 상주 공통 루틴 |
+| banks $81–$83:$6000–$BFFF | 교체되는 실행 모듈 |
+| 0x1000 → bank $84:$C000 | bootstrap, $C600에 추가 로더 |
+| Super CD RAM banks $68–$79 | 원래 게임 리소스, 필드 진입 뒤 자막 데이터가 있던 $78/$79도 재사용 |
+| banks $7A–$7C, $7D–$7F | 각각 16px/12px 한글 글꼴과 추가 코드 |
+| $7C:$C400–$CBFF | 자막이 잠시 빌려 쓰는 VRAM의 원래 2KB 백업 |
+| $7C:$CC00–$D7FF | 자막 코드 공간 |
+| $7C:$D800/$DB00 | 받침 lookup / 조사별 두 형태의 글자 코드 |
+| $7C:$DC00/$DD00/$DE00 | 한글 renderer / 조사 전처리 / 기존 프린터 출력 준비 |
+| $7C:$DF00 이후 | 조사·자막 실행 상태 |
+| $7F:$C400–$CBFF | 자막용 스프라이트 패턴 버퍼 |
 
-## 그래픽 리소스
+현재 대사 글꼴은 542음절이다. **최대 544음절**이며 큰/작은 글꼴 모두 음절당 32 bytes를 예약한다.
+정렬한 음절 i의 코드는 `F0+i//128, 80+i%128`이다.
+글꼴 48KB는 user sector 5234–5257에, 자막 데이터 16KB는 5258–5265에 들어간다.
+bootstrap에서 $7A–$7F와 $78/$79로 읽은 뒤에만 자막 hook을 설치한다.
 
-- `tools/inventory.py`: sector 경계의 pointer table과 압축 헤더를 검사해
-  121 packages / 846 resources를 찾았다. 이 중 원본 개발 잔재가 포함될 수 있다.
-- 4-byte resource offsets. 각 payload 헤더: packed size 2, decoded size 2, codec 1.
-  codec 0은 raw, 3은 MSB-first LZ (12-bit backward distance).
-  distance 0은 16–286 bytes의 raw run. `tools/pack.py`.
-- 설정 UI package 0x9E1000, 길이 0x3E95. resource 1의 타일 글꼴과
-  resources 4–7의 32×28 BAT를 다시 만든다.
-  원래 전각 타일 slot 56–59는 숫자 1–4라 코드와 호환하도록 유지한다.
-- 설정 값은 $6325, $63E9, $6423, $6649–$69F1의 즉시 타일 쓰기이므로
-  정적 BAT뿐 아니라 해당 값들도 함께 바꿔야 한다 (`art.patch_dynamic`).
-- 현재 설정 package는 16021 → 14608 bytes로 원래 영역 안에 재압축된다.
-- 다음 조사 대상: 0x07A800의 자원 37(초상화 이름), 41(Point), 43/45(8px font/icons),
-  99(그림 속 간판), 전투 0x735000, 타이틀/오프닝 0x01D000/0x02E800/0x04D800,
-  엔딩 0x9E9000. 원본 브랜드/저작권 표기와 일반 게임 UI는 구분해 기록한다.
+기존 폰트 경로 $4F5B/$55C1이 MPR6를 $7C로 바꾸어 renderer를 호출한다.
+renderer는 MPR5로 글꼴을 읽고 복원한다. 실행 중인 $C000 bank 자체를 다른 글꼴 bank로 바꾸면 안 된다.
+12px 글꼴은 원래 프린터처럼 앞 네 bytes를 비우고 한 비트 오른쪽으로 이동한다.
 
-## 수행한 검증
+문자열의 원래 바이트 길이와 NUL/줄바꿈/제어코드 위치를 보존하고, 남는 자리는 전각 공백으로 채운다.
+`{은}/{이}/{을}/{과}/{아}`는 `F6,pair_id`의 두 bytes로 저장한다.
+$4F4F의 cache lookup 호출을 $4F70으로 우회하여 cache hit일 때도 먼저 조사와 받침을 처리한다.
+공백 뒤에도 받침을 유지하고, 숫자는 한국어 독음의 받침을 사용한다.
 
-- 850곳의 문자열 교체, 542음절. 이름/아이템, 퀘스트, 필드/전투 메시지,
-  설정, 크레딧과 디스크 뒤쪽 문자열을 포함한다. 사용되지 않는 코드의 문자열도 있을 수 있다.
-- 원본 인트로부터 인원 선택까지 자동 진입.
-- 한글 빌드의 전체 부팅 → 인원/파티/설정 → 필드 대사 → 이동 → 전투 메시지 진입.
-- 설정의 인원/파티/컴퓨터 참가/가변 옵션 한글 화면 확인.
-- `tools/test_render.py`: 새 디스크 부팅에서 글꼴 6 banks가 실제 CD로부터 읽혔음을 대조.
-  542×2 glyph calls를 CPU PC/RAM cheat로 실행해 큰/작은 글꼴 모두 정확히 일치.
-  출력: `full boot: six font banks loaded from CD`,
-  `16x16 542 glyphs executed and matched`, `12x12 542 glyphs executed and matched`.
-- QA core: 공식 libretro/beetle-pce-fast-libretro checkout을 `make SYSTEM_ZLIB=1 -j6`로 빌드.
-- 부분 화면이 정상이어도 모든 대사/그래픽 및 전체 게임이 검증된 것은 아니다.
+## 단일 바이트 8px HUD
 
-## 남은 완료 조건
+이 인코딩은 위의 Shift-JIS 두 바이트 문자열과 별개다. 전각 문자열 검사만으로는 누락된다.
 
-- 필드/전투 8px 글꼴, 아이콘 설명/영문 장식, 초상화 이름, 타이틀/그림 속 글자 모두 조사·교체.
-- 음성만 있는 오프닝/엔딩 대사 여부 확인, 필요한 한국어 자막 구현.
-- 실제 쓰는 모든 텍스트 목록의 누락·잔류 일본어·조사·줄넘침 검사.
-- 모든 모드/파티/퀘스트/전투/승패/저장·로드/최종 보스/엔딩 자동 QA.
-- 모든 과정의 $7A–$7F font/renderer 무결성 검사.
-- CD mirror/EDC/ECC/오디오 무변경 검사, xdelta 및 CHD 왕복 검증, 최종 배포 안내.
+- text/hud.tsv의 퀘스트·시스템·네 파티 이름, 총 16곳을 고정 길이로 바꾼다.
+- 이름 테이블은 0x9C400, 0xA3997, 0x72FA36의 연속된 네 이름 묶음이다.
+  짧은 `ﾏﾅ` 바이트열은 명령어에도 나타나므로 이름 묶음 안에서만 교체한다.
+- 한국어 13글자는 기존 소문자 영역 $60–$7F를 사용한다.
+- 고정 그림 글자 $80–$92의 렙/경/힘/방, 가멜, 사용, 버리기, 체력도 다시 그린다.
+  HP bar 등 $93 이후의 다른 패턴은 보존한다.
+- 필드 package 0x7A800의 resource 43은 7680 bytes, 전투 package 0x735000의 resource 6에도 같은 규칙을 적용한다.
 
-## 레퍼런스
+## 인트로 자막
 
-- hada0127/seiya-monogatari-kor, commit `9394ba92d06609c4ac821d93ec893a1842ddcb25`:
-  글꼴 비트맵, HuC6280 assembler, 에뮬레이터를 이용한 검증 방식.
-- hada0127/gs-mikami-kor, 확인한 commit `a920e0e`:
-  `retro.py`, `hudis.py`, `cdimg.py`, `bdf.py`를 처음 가져와 이 프로젝트에 맞춰 사용.
-  원래 작업 트리는 다른 세션이 정리했으며 이 프로젝트의 분석 자료는 `.work/`에 독립 보관.
-- [Beetle PCE Fast 공식 저장소](https://github.com/libretro/beetle-pce-fast-libretro)
-- [System Card BIOS 자료](https://www.zeograd.com/download/pce_bios.html)
+text/intro.tsv에 음성 기록 기준 시작·끝 시각, BG가 사용하지 않는 예비 VRAM 주소와 번역을 둔다.
+갈무리7의 별도 8px 글꼴로 한 줄 최대 28글자, 83개 자막을 출력한다. 메인 542음절 사전과 독립적이다.
+59.82fps와 검증 core의 부팅 로더 오프셋 80 frames를 사용한다. 실제 하드웨어 타이밍은 미검증이다.
+
+인트로 전체 BAT 조사에서 BG가 사용하지 않는 2KB 창 8개(VRAM byte $B800–$F7FF)를 확인했다.
+매 frame의 원래 배우 목록을 보고 사용 중이지 않은 창을 고른다. 모두 사용 중이면 해당 자막의 예비 창도 확인한다.
+자막이 바뀌거나 그림을 새로 읽기 전에는 백업을 복원한다. 화면 밖 준비용 배우와 실제 표시 영역은 QA에서 구분한다.
+
+- $40CD: 기존 난수 tick 호출을 보존하면서 자막을 갱신한다.
+- $43CB: 원래 VRAM 목적지 설정 전에 자막 패턴을 복원하고 원래 A/X로 BIOS $E0AE를 호출한다.
+- $4C37: 원래 스프라이트 업로드도 가로챈다. 새 배우가 자막 창을 사용하면 먼저 복원한다.
+- 공통 $4F80 thunk는 P, A, MPR6를 보존한다. dispatcher는 저장한 stack의 caller high byte로 경로를 구분한다.
+- 자막 스프라이트 7개를 먼저 쓰고 원래 배우를 뒤로 7칸 옮긴다. 원래 RAM 배우 목록은 수정하지 않는다.
+- palette 15는 인트로 배우가 사용하지 않는다. 검은 바탕 1 / 흰 글자 15를 사용한다.
+- VRAM 작업 중인 $98 flag를 존중한다. 인트로 모듈에서 나가면 자막을 끄고 필드 리소스의 $78/$79 재사용을 허용한다.
+
+HuC6280의 zero page는 $2000에 있다. `sta $0002`처럼 쓰면 assembler가 ZP store로 줄이므로
+영상 I/O는 `sta !$0002` 등 **강제 absolute operand**를 사용한다.
+
+## 압축과 그림 글자
+
+`tools/inventory.py`로 sector 경계의 121 packages / 846 resources를 찾았다. 사용하지 않는 개발 잔재도 포함할 수 있다.
+package는 4-byte resource offsets 표로 시작한다. 각 resource는 packed size 2, decoded size 2, codec 1의 헤더를 갖는다.
+codec 0은 raw, codec 3은 MSB-first LZ다. 12-bit distance와 짧거나 확장된 length를 사용한다.
+`tools/pack.py`는 모든 재압축 payload의 round trip을 확인한다.
+
+BG 8×8은 32 bytes, sprite 16×16은 128 bytes다. 전면 CG에는 **8192-byte 64×64 BAT**가 먼저 들어가는 경우가 많다.
+별도 BAT/패턴 resource인 경우도 있으므로 크기만 보고 해석하면 안 된다.
+스프라이트 글자는 애니메이션 사본, 다른 palette의 사본, 부분 그림 안에 중복될 수 있다.
+
+| Package | 실제 읽기 영역 끝 | 결과 bytes / 예산 | 변경 |
+| --- | --- | --- | --- |
+| 0x1D000 | 0x2E000 | 68614 / 69632 | 회사 로고 아래 제공 |
+| 0x2E800 | 0x4D000 | 123575 / 124928 | 비나 소개판, 팬들의 외침 두 그림, 방송 안내문 |
+| 0x4D800 | 0x6A000 | 115407 / 116736 | 타이틀 세 사본, 저작권 두 사본, 시작 안내, 두근 효과 |
+| 0x7A800 | 0x90800 | 89700 / 90112 | 이동/도구/HUD, 위험 간판 |
+| 0x735000 | 0x73D000 | 5837 / 32768 | 전투 무대·대결·체력·8px HUD |
+| 0x9E1000 | 기존 package 0x3E95 bytes | 14558 / 16021 | 인원·파티·설정·확인 화면 |
+| 0x9E9000 | 0x9FF000 | 84155 / 90112 | 네 파티 승리 문구, 밍크 sprite 사본, 휘청 효과 |
+
+예산은 **실제 CD loader의 sector 수**로 정한다. 다음에 알려진 파일의 시작을 빈 공간으로 간주하지 않는다.
+설정의 가변 값은 정적 BAT와 별도로 0x6D800 모듈의 즉시 tile 쓰기를 수정한다.
+타이틀의 `RUN`은 실제 버튼 이름이며, MICRO CABIN/STUDIO HARD 같은 브랜드와 원래 오디오·저작권은 유지한다.
+
+## 검증과 참고
+
+재현 명령·정확한 출력 hash·검증 범위는 [QA.md](QA.md)에 있다.
+850곳의 일반 문자열, 16곳의 8px 문자열, 83개 자막이라는 수치는 교체 수이며 완료율 계산식이 아니다.
+전체 바이트 검증, CPU glyph 검증, 새 부팅·메뉴·전투·엔딩 화면을 별도로 확인한다.
+
+- hada0127/seiya-monogatari-kor, `9394ba92d06609c4ac821d93ec893a1842ddcb25`:
+  HuC6280 assembler, BDF 처리와 headless 검증 방식을 참고했다.
+- hada0127/gs-mikami-kor, 확인한 `a920e0e`:
+  retro.py, hudis.py, cdimg.py, bdf.py를 가져와 이 프로젝트에 맞게 수정했다.
+- QA core: [libretro/beetle-pce-fast-libretro](https://github.com/libretro/beetle-pce-fast-libretro),
+  `2e08e70fdb558ad865b738d48ffab5b03c4716e7`.
+- BIOS 인터페이스 참고: [System Card 자료](https://www.zeograd.com/download/pce_bios.html).

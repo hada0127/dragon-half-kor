@@ -6,7 +6,7 @@ from art import decode,encode
 from pack import entries,repack
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE=0x4d800
-NEXT=0x6d800
+NEXT=0x6a000
 
 def text_mask(text,font,w,h,baseline,ascii_width=None):
  parts=[]
@@ -28,7 +28,7 @@ def dilate(mask,n=1):
 
 def redraw_resource(raw):
  d=bytearray(raw);bat=np.frombuffer(d[:8192],dtype='<u2').copy().reshape(64,64)
- regions=[(0,7,32,10),(32,7,32,10),(32,35,32,10),(0,24,32,2)]
+ regions=[(0,7,32,10),(32,7,32,10),(32,35,32,10),(0,24,32,2),(32,24,32,2)]
  allowed=np.zeros((64,64),bool)
  for x,y,w,h in regions:allowed[y:y+h,x:x+w]=True
  used=set(map(int,(bat&0xfff)[allowed]));outside=set(map(int,(bat&0xfff)[~allowed]))
@@ -48,7 +48,7 @@ def redraw_resource(raw):
   legal[row:row+8,left:left+m.shape[1]][m]=15
  patterns={};next_slot=0
  for j,(tx,ty,w,h) in enumerate(regions):
-  image=legal if j==3 else canvas
+  image=legal if j>=3 else canvas
   for y in range(h):
    for x in range(w):
     raw_tile=encode(image[y*8:y*8+8,x*8:x*8+8])
@@ -65,6 +65,25 @@ def patch(data):
  src=data[PACKAGE:NEXT]
  items=entries(src);payloads=[p for _,p in items]
  payloads[16]=redraw_resource(payloads[16])
+ from field_art import sprite_encode
+ font=bdf.load(ROOT/'font/Galmuri11.bdf')
+ image=np.zeros((16,128),np.uint8);mask=text_mask('RUN으로 시작',font,12,12,11,6)
+ x=(128-mask.shape[1])//2;image[2:14,x:x+mask.shape[1]][mask]=15
+ assert len(payloads[18])==1024
+ payloads[18]=b''.join(sprite_encode(image[:,i*16:i*16+16]) for i in range(8))
+ # The two heartbeat frames consist only of transparent pixels and color 8.
+ fx=np.zeros((128,64),np.uint8);font=bdf.load(ROOT/'font/Galmuri14.bdf')
+ for top in [0,64]:
+  for col,c in enumerate('두근'):
+   m=text_mask(c,font,14,16,14);m=np.repeat(np.repeat(m,2,0),2,1)
+   fx[top+16:top+48,col*32+2:col*32+30][m]=8
+ effect=bytearray(payloads[8])
+ for col in range(2):
+  for row in range(8):
+   for dx in range(2):
+    off=col*2048+row*256+dx*128
+    effect[off:off+128]=sprite_encode(fx[row*16:row*16+16,col*32+dx*16:col*32+dx*16+16])
+ payloads[8]=bytes(effect)
  result=repack(payloads)
  assert len(result)<=NEXT-PACKAGE,(len(result),NEXT-PACKAGE)
  return result
