@@ -1,11 +1,10 @@
 {
   "date": "2026-12-15",
-  "version": "1.4.1",
-  "source_tree_sha256": "90f6c9a58a6090a3cbef1c7b7576ca118a86eca16f40fdd480f4540f3a4e14d0",
-  "output_bin_sha256": "1053549a42a2ae48462c92f2bf1424a8929d1113e6525fda54bc7e2c9dc7cac2",
-  "playable_chd_sha256": "90293b99d072bdb2bf2c57b723fa3f705d0d666e89a4dfc948a89a9ef7cd3f15",
+  "version": "1.4.2",
+  "source_tree_sha256": "ccc413ef0927da84cd64c92b35048242eefff3c463d9985621fbd591cd9c670e",
+  "output_bin_sha256": "00c2bd6854c85258e37c8dbc4fc8a06dff16e46a4ca0c56fa1776ca7cae9ef8d",
   "core_revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
-  "host": "macOS arm64, Apple M5",
+  "host": "nyarch-pc Linux x86_64, AMD Ryzen 9 7940HS",
   "bios_md5": "38179df8f4ac870017db21ebcbf53114",
   "tests": [
     {
@@ -23,7 +22,8 @@
       ],
       "visible_vram_collisions": 0,
       "volcano_sprite_y": 147,
-      "run_matches_original": true
+      "run_matches_original": null,
+      "nameplate_grid_removed": true
     },
     {
       "name": "gameplay_menus_save_load_battle",
@@ -45,7 +45,7 @@
       "frames": 36000
     },
     {
-      "name": "chd_glyph_cpu",
+      "name": "cue_glyph_cpu",
       "exit_code": 0,
       "large_glyphs": 542,
       "small_glyphs": 542,
@@ -65,12 +65,7 @@
       "matches_tested_bin": true
     },
     {
-      "name": "apply_release_to_original_chd",
-      "exit_code": 0,
-      "matches_tested_bin": true
-    },
-    {
-      "name": "chd_create_extract_roundtrip",
+      "name": "apply_release_to_original_bin",
       "exit_code": 0,
       "matches_tested_bin": true
     }

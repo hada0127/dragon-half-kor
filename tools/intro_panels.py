@@ -13,13 +13,11 @@ NEXT=0x4d000
 def patch(data):
  payloads=[p for _,p in entries(data[PACKAGE:NEXT])]
  # Six sprite blocks, five 32x32 and a final 16x32, scroll together.
- original=payloads[3];d=bytearray(original);image=np.zeros((32,176),np.uint8)
- for y in range(32):
-  for x in range(176):
-   if x%8==0 or y%8==0:image[y,x]=12
- image[[0,31],:]=15;image[:,[0,175]]=15
+ # Text only on a transparent background, in the original's ink 6 with a 1px outline of 4.
+ d=bytearray(payloads[3]);image=np.zeros((32,176),np.uint8)
  font=bdf.load(ROOT/'font/Galmuri14.bdf');m=text_mask('비나 공주',font,16,16,14)
- image[8:24,(176-m.shape[1])//2:(176+m.shape[1])//2][m]=3
+ mask=np.zeros(image.shape,bool);mask[8:24,(176-m.shape[1])//2:(176+m.shape[1])//2]=m
+ image[dilate(mask)]=4;image[mask]=6
  for block in range(6):
   w=32 if block<5 else 16
   for row in range(2):
